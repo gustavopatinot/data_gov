@@ -1,0 +1,195 @@
+version: 2
+
+models:
+  - name: stg_ut_members
+    description: "Materialized table of flattened consortium/UT membership rows for Data Science consumption."
+    columns:
+      - name: id_contrato
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_contracts')
+                field: id_contrato
+      - name: nit_contratista_norm
+        tests:
+          - not_null
+      - name: nit_miembro_norm
+        tests:
+          - not_null
+      - name: porcentaje_participacion
+        tests:
+          - not_null
+
+  - name: silver_ocds_contracts
+    description: "OCDS 1.1 normalized Silver contracts table with DIVIPOLA, UNSPSC, and PACO enrichment."
+    columns:
+      - name: id_contrato
+        tests:
+          - unique
+          - not_null
+      - name: ocid
+        tests:
+          - unique
+          - not_null
+      - name: lineage_hash
+        tests:
+          - not_null
+
+  - name: gold_contracts
+    description: "Gold analytical contracts table conforming to contracts/gold_analytics.schema.json."
+    columns:
+      - name: id_contrato
+        tests:
+          - unique
+          - not_null
+      - name: ocid
+        tests:
+          - unique
+          - not_null
+      - name: id_proceso
+        tests:
+          - not_null
+      - name: source_dataset
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['secop_ii', 'secop_i', 'tvec']
+      - name: dataset_version
+        tests:
+          - not_null
+      - name: cutoff_date
+        tests:
+          - not_null
+      - name: nit_entidad_raw
+        tests:
+          - not_null
+      - name: nit_entidad_norm
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_entity_summary')
+                field: nit_entidad_norm
+      - name: codigo_divipola
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_divipola')
+                field: codigo_divipola
+      - name: nit_contratista_raw
+        tests:
+          - not_null
+      - name: nit_contratista_norm
+        tests:
+          - not_null
+      - name: es_consorcio_ut
+        tests:
+          - not_null
+      - name: codigo_unspsc
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_unspsc')
+                field: codigo_unspsc
+      - name: modalidad_contratacion
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 'Licitación Pública'
+                  - 'Selección Abreviada'
+                  - 'Contratación Directa'
+                  - 'Mínima Cuantía'
+                  - 'Concurso de Méritos'
+                  - 'Acuerdo Marco de Precios'
+      - name: tipo_contrato
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 'Obra'
+                  - 'Prestación de Servicios'
+                  - 'Suministro'
+                  - 'Consultoría'
+                  - 'Compraventa'
+                  - 'Interventoría'
+      - name: estado_contrato
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 'En Ejecución'
+                  - 'Liquidado'
+                  - 'Terminado'
+                  - 'Suspendido'
+                  - 'Modificado'
+      - name: valor_contrato
+        tests:
+          - not_null
+      - name: valor_adiciones
+        tests:
+          - not_null
+      - name: valor_total
+        tests:
+          - not_null
+      - name: valor_pagado
+        tests:
+          - not_null
+      - name: presupuesto_oficial
+        tests:
+          - not_null
+      - name: ratio_adiciones_pct
+        tests:
+          - not_null
+      - name: tiene_sancion_paco
+        tests:
+          - not_null
+      - name: lineage_hash
+        tests:
+          - not_null
+
+  - name: gold_entity_summary
+    description: "Gold entity summary table aggregated by nit_entidad_norm conforming to contracts/gold_analytics.schema.json."
+    columns:
+      - name: nit_entidad_norm
+        tests:
+          - unique
+          - not_null
+      - name: nombre_entidad
+        tests:
+          - not_null
+      - name: codigo_divipola
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_divipola')
+                field: codigo_divipola
+      - name: total_contratos
+        tests:
+          - not_null
+      - name: valor_total_contratado
+        tests:
+          - not_null
+      - name: valor_total_adiciones
+        tests:
+          - not_null
+      - name: contratos_directos
+        tests:
+          - not_null
+      - name: pct_contratacion_directa
+        tests:
+          - not_null
+      - name: dataset_version
+        tests:
+          - not_null
+      - name: cutoff_date
+        tests:
+          - not_null
