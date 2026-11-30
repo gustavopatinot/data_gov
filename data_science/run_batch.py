@@ -1,13 +1,16 @@
 """End-to-end Data Science batch orchestrator for SECOP Intelligence.
 
 Pipeline stages:
-1. Entity Resolution + UT/Consorcio disaggregation + Entity Graph (`gold_resolved_entities`,
+1. Entity Resolution + UT/Consorcio disaggregation + Contract Graph (`gold_resolved_entities`,
    `gold_ut_memberships`, `gold_entity_graph_edges`)
 2. Auditable Ley 80/1150/1474 Red Flag Engine + Risk Scoring (`gold_red_flags`,
    `gold_entity_risk_scores`)
-3. Hybrid Search Index build & persistence (`<data_dir>/hybrid_index.joblib`)
-4. Strict PyArrow DECIMAL(18,2) Gold Parquet export (`<data_dir>/gold/*.parquet`)
-5. Automated Evals summary (ER, Red Flags calibration, Forensic RAG grounding)
+3. Market Concentration (HHI/CR4) & Good Procurement Scoring (`gold_market_concentration`,
+   `gold_procurement_scores`)
+4. PPDS Data Quality Business Rules Monitor (`gold_data_quality_metrics`)
+5. Hybrid Search Index build & persistence (`<data_dir>/hybrid_index.joblib`)
+6. Strict PyArrow DECIMAL Gold Parquet export for all 8 DS tables (`<data_dir>/gold/*.parquet`)
+7. Automated Evals summary (ER, Red Flags calibration, Forensic RAG grounding)
 
 Usage:
     python -m data_science.run_batch --db-path data/secop.duckdb --data-dir data --fixtures-dir fixtures
@@ -25,10 +28,12 @@ from typing import Any
 import duckdb
 
 from data_science.common import export_gold_table_to_parquet
+from data_science.data_quality.ppds_quality import run_ppds_data_quality
 from data_science.entity_resolution.resolver import run_entity_resolution
 from data_science.evals.eval_entity_resolution import evaluate_entity_resolution
 from data_science.evals.verify_rag import verify_rag_grounding
 from data_science.hybrid_search.index import HybridSearchEngine
+from data_science.markets.analytics import run_market_and_procurement_scores
 from data_science.red_flags.rules import run_red_flags
 from data_science.red_flags.validate_flags import validate_red_flags
 
@@ -38,6 +43,9 @@ DS_GOLD_TABLES: tuple[str, ...] = (
     "gold_entity_graph_edges",
     "gold_red_flags",
     "gold_entity_risk_scores",
+    "gold_market_concentration",
+    "gold_procurement_scores",
+    "gold_data_quality_metrics",
 )
 
 
@@ -56,12 +64,14 @@ def run_ds_batch(
     try:
         er_counts = run_entity_resolution(con, fixtures_dir=fixtures_dir)
         rf_counts = run_red_flags(con)
+        market_counts = run_market_and_procurement_scores(con)
+        dq_counts = run_ppds_data_quality(con)
 
         # Build & persist Hybrid Search Index
         engine = HybridSearchEngine.build_from_connection(con)
         saved_index = engine.save(index_path)
 
-        # Export all 5 DS Gold tables to Parquet with strict PyArrow DECIMAL schemas
+        # Export all 8 DS Gold tables to Parquet with strict PyArrow DECIMAL schemas
         parquet_files: dict[str, str] = {}
         for tbl in DS_GOLD_TABLES:
             out_path = export_gold_table_to_parquet(con, tbl, gold_dir)
@@ -93,7 +103,7 @@ def run_ds_batch(
         "status": "ok" if all_evals_passed else "eval_failed",
         "db_path": str(db_path),
         "hybrid_index_path": str(saved_index),
-        "table_counts": {**er_counts, **rf_counts},
+        "table_counts": {**er_counts, **rf_counts, **market_counts, **dq_counts},
         "parquet_exports": parquet_files,
         "evals": eval_summary,
         "elapsed_ms": elapsed_ms,
