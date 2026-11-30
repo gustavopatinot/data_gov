@@ -1,0 +1,41 @@
+# SECOP Intelligence — FastAPI Backend & Batch Pipeline Runtime
+FROM python:3.12-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    SECOP_DB_PATH=/app/data/secop.duckdb \
+    SECOP_DATA_DIR=/app/data
+
+WORKDIR /app
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+# Create dedicated non-root user for runtime security (Gate 3)
+RUN groupadd --gid 10001 secop && \
+    useradd --uid 10001 --gid secop --create-home --shell /bin/bash secop
+
+COPY pyproject.toml /app/pyproject.toml
+RUN pip install --upgrade pip && \
+    pip install .
+
+COPY contracts /app/contracts
+COPY fixtures /app/fixtures
+COPY scripts /app/scripts
+COPY software/backend /app/software/backend
+COPY software/__init__.py /app/software/__init__.py
+COPY data_engineering /app/data_engineering
+COPY data_science /app/data_science
+
+RUN mkdir -p /app/data && chown -R secop:secop /app
+
+USER secop
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8000/health || exit 1
+
+CMD ["uvicorn", "software.backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

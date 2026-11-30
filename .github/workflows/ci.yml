@@ -1,0 +1,91 @@
+name: SECOP Intelligence CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-pipeline-and-api:
+    name: Governance, DE+DS Pipeline, Audits & Backend Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run Workspace Governance Check (4 Unbreakable Rules)
+        run: python scripts/check_governance.py
+
+      - name: Run Contract & Governance Test Suite
+        run: pytest tests/test_contracts_and_governance.py -v
+
+      - name: Run Ruff Linter
+        run: ruff check .
+
+      - name: Run Data Engineering Pipeline (Bronze -> dbt Silver/Gold + dbt test)
+        run: |
+          if [ -d "data_engineering" ]; then
+            python -m data_engineering.orchestration.pipeline --fixtures-dir fixtures --data-dir data
+            python -m data_engineering.orchestration.audit_schema --fixtures-dir fixtures --contracts-dir contracts --db-path data/secop.duckdb
+          else
+            echo "data_engineering/ not present in this branch; skipping DE pipeline step."
+          fi
+
+      - name: Run Data Science Batch & Validation Skills (Red Flags + RAG Grounding)
+        run: |
+          if [ -d "data_science" ]; then
+            python -m data_science.run_batch --db-path data/secop.duckdb --data-dir data --fixtures-dir fixtures
+            python -m data_science.red_flags.validate_flags --db-path data/secop.duckdb --fixtures-dir fixtures
+            python -m data_science.evals.verify_rag --db-path data/secop.duckdb --questions fixtures/rag_eval_questions.json
+          else
+            echo "data_science/ not present in this branch; skipping DS batch step."
+          fi
+
+      - name: Run Full Pytest Suite (Contracts, DE, DS, FastAPI Backend)
+        run: pytest -v
+
+  frontend-build:
+    name: Frontend Typecheck & Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: software/frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: software/frontend
+        run: npm ci
+
+      - name: TypeScript Strict Check
+        working-directory: software/frontend
+        run: npm run typecheck
+
+      - name: Vite Production Build
+        working-directory: software/frontend
+        run: npm run build

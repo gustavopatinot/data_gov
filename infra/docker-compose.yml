@@ -1,0 +1,57 @@
+services:
+  pipeline:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.backend
+    container_name: secop-pipeline
+    command: >
+      sh -c "python -m data_engineering.orchestration.pipeline --fixtures-dir fixtures --data-dir /app/data &&
+             python -m data_science.run_batch --db-path /app/data/secop.duckdb --data-dir /app/data --fixtures-dir fixtures"
+    environment:
+      SECOP_DB_PATH: /app/data/secop.duckdb
+      SECOP_DATA_DIR: /app/data
+    volumes:
+      - secop_data:/app/data
+    restart: "no"
+
+  backend:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.backend
+    container_name: secop-backend
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    environment:
+      SECOP_DB_PATH: /app/data/secop.duckdb
+      SECOP_DATA_DIR: /app/data
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173
+      API_TITLE: SECOP Intelligence API
+      LOG_LEVEL: INFO
+    ports:
+      - "8000:8000"
+    volumes:
+      - secop_data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.frontend
+    container_name: secop-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+
+volumes:
+  secop_data:
+    driver: local
