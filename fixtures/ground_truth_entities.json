@@ -1,0 +1,166 @@
+{
+  "dataset_version": "2026.11-cut01",
+  "expected_canonical_suppliers": [
+    {
+      "nit_canonical": "900412881",
+      "canonical_name": "CONSTRUCTORA ANDINA S.A.S.",
+      "aliases": [
+        "CONSTRUCTORA ANDINA S.A.S.",
+        "Constructora Andina SAS",
+        "CONSTRUCTORA ANDINA S A S"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "900523914",
+      "canonical_name": "INGENIERIA VIAL DEL CARIBE LTDA",
+      "aliases": [
+        "INGENIERIA VIAL DEL CARIBE LTDA",
+        "Ingeniería Vial del Caribe Limitada",
+        "ING VIAL DEL CARIBE LTDA"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "900634102",
+      "canonical_name": "TECNOLOGIA PUBLICA COLOMBIA S.A.S.",
+      "aliases": [
+        "TECNOLOGIA PUBLICA COLOMBIA S.A.S.",
+        "Tecnología Pública Colombia SAS"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "900745219",
+      "canonical_name": "SALUD INTEGRAL IPS S.A.",
+      "aliases": [
+        "SALUD INTEGRAL IPS S.A.",
+        "Salud Integral IPS SA"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "900856330",
+      "canonical_name": "SOLUCIONES LOGISTICAS DEL NORTE S.A.S.",
+      "aliases": [
+        "SOLUCIONES LOGISTICAS DEL NORTE S.A.S.",
+        "Soluciones Logísticas del Norte SAS"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "900967441",
+      "canonical_name": "AGROINSUMOS DEL ORIENTE S.A.S.",
+      "aliases": [
+        "AGROINSUMOS DEL ORIENTE S.A.S.",
+        "Agroinsumos del Oriente SAS"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "901078552",
+      "canonical_name": "CONSULTORES ESTRATEGICOS BOGOTA LTDA",
+      "aliases": [
+        "CONSULTORES ESTRATEGICOS BOGOTA LTDA",
+        "Consultores Estratégicos Bogotá Ltda."
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "901189663",
+      "canonical_name": "ALIMENTOS NUTRITIVOS DE COLOMBIA S.A.S.",
+      "aliases": [
+        "ALIMENTOS NUTRITIVOS DE COLOMBIA S.A.S.",
+        "Alimentos Nutritivos de Colombia SAS"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "901290774",
+      "canonical_name": "OBRAS Y PAVIMENTOS DEL PACIFICO S.A.S.",
+      "aliases": [
+        "OBRAS Y PAVIMENTOS DEL PACIFICO S.A.S.",
+        "Obras y Pavimentos del Pacífico SAS"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "901301885",
+      "canonical_name": "BIOMEDICA NACIONAL S.A.S.",
+      "aliases": [
+        "BIOMEDICA NACIONAL S.A.S.",
+        "Biomédica Nacional SAS"
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "901412996",
+      "canonical_name": "INFRAESTRUCTURA EXPRESS DEL CARIBE S.A.S.",
+      "aliases": [
+        "INFRAESTRUCTURA EXPRESS DEL CARIBE S.A.S.",
+        "Infraestructura Express del Caribe SAS"
+      ],
+      "sanctioned": true
+    },
+    {
+      "nit_canonical": "901523107",
+      "canonical_name": "SUMINISTROS MEDICOS DEL ATLANTICO S.A.S.",
+      "aliases": [
+        "SUMINISTROS MEDICOS DEL ATLANTICO S.A.S.",
+        "Suministros Médicos del Atlántico SAS"
+      ],
+      "sanctioned": true
+    },
+    {
+      "nit_canonical": "901988201",
+      "canonical_name": "INVERSIONES RAPIDAS METROPOLITANAS S.A.S.",
+      "aliases": [
+        "INVERSIONES RAPIDAS METROPOLITANAS S.A.S."
+      ],
+      "sanctioned": false
+    },
+    {
+      "nit_canonical": "901989312",
+      "canonical_name": "COMERCIALIZADORA NUEVO HORIZONTE S.A.S.",
+      "aliases": [
+        "COMERCIALIZADORA NUEVO HORIZONTE S.A.S."
+      ],
+      "sanctioned": false
+    }
+  ],
+  "expected_consortia": [
+    {
+      "nit_canonical": "901700111",
+      "canonical_name": "CONSORCIO VIAL ANTIOQUIA 2025",
+      "member_nits": [
+        "900412881",
+        "901290774"
+      ]
+    },
+    {
+      "nit_canonical": "901700222",
+      "canonical_name": "UT SALUD DIGITAL CARIBE",
+      "member_nits": [
+        "900634102",
+        "901523107",
+        "900745219"
+      ]
+    },
+    {
+      "nit_canonical": "901700333",
+      "canonical_name": "CONSORCIO INFRAESTRUCTURA PACIFICO",
+      "member_nits": [
+        "901290774",
+        "900523914"
+      ]
+    },
+    {
+      "nit_canonical": "901700444",
+      "canonical_name": "UT ALIMENTACION ESCOLAR DEL SUR",
+      "member_nits": [
+        "901189663",
+        "900856330"
+      ]
+    }
+  ]
+}

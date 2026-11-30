@@ -1,0 +1,51 @@
+# Python & environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Node & Frontend
+node_modules/
+software/frontend/dist/
+software/frontend/.vite/
+
+# dbt artifacts
+data_engineering/dbt_project/target/
+data_engineering/dbt_project/dbt_packages/
+data_engineering/dbt_project/logs/
+
+# Rule 3: ZERO raw data or heavy databases in Git
+data/
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.parquet
+*.csv
+*.tsv
+*.arrow
+*.feather
+# Controlled small fixtures (< 5 MB) are explicitly allowed only in fixtures/
+!fixtures/*.jsonl
+!fixtures/*.json
+
+# Rule 4: No notebooks in production tracks
+data_engineering/**/*.ipynb
+data_science/**/*.ipynb
+software/**/*.ipynb
+
+# Secrets & local configs
+.env
+.env.*
+!.env.example
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.log

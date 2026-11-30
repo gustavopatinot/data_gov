@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secop-intelligence.local/contracts/gold_analytics.schema.json",
+  "title": "SECOP Gold Analytical Tables Contract (DE -> DS -> SWE)",
+  "description": "Shared Gold DuckDB/Parquet table contracts coupling Data Engineering, Data Science, and FastAPI backend.",
+  "version": "1.0.0",
+  "tables": {
+    "gold_contracts": {
+      "owner": "data_engineering",
+      "primary_key": ["id_contrato"],
+      "columns": {
+        "id_contrato": "VARCHAR",
+        "ocid": "VARCHAR",
+        "id_proceso": "VARCHAR",
+        "source_dataset": "VARCHAR",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE",
+        "nit_entidad_raw": "VARCHAR",
+        "nit_entidad_norm": "VARCHAR",
+        "nombre_entidad": "VARCHAR",
+        "codigo_divipola": "VARCHAR",
+        "departamento": "VARCHAR",
+        "municipio": "VARCHAR",
+        "region": "VARCHAR",
+        "nit_contratista_raw": "VARCHAR",
+        "nit_contratista_norm": "VARCHAR",
+        "nombre_contratista": "VARCHAR",
+        "es_consorcio_ut": "BOOLEAN",
+        "codigo_unspsc": "VARCHAR",
+        "codigo_familia_unspsc": "VARCHAR",
+        "descripcion_unspsc": "VARCHAR",
+        "sector": "VARCHAR",
+        "modalidad_contratacion": "VARCHAR",
+        "tipo_contrato": "VARCHAR",
+        "estado_contrato": "VARCHAR",
+        "objeto_contrato": "VARCHAR",
+        "fecha_publicacion": "DATE",
+        "fecha_firma": "DATE",
+        "fecha_inicio": "DATE",
+        "fecha_fin": "DATE",
+        "fecha_constitucion_contratista": "DATE",
+        "dias_publicacion": "INTEGER",
+        "numero_oferentes": "INTEGER",
+        "valor_contrato": "DECIMAL(18,2)",
+        "valor_adiciones": "DECIMAL(18,2)",
+        "valor_total": "DECIMAL(18,2)",
+        "valor_pagado": "DECIMAL(18,2)",
+        "presupuesto_oficial": "DECIMAL(18,2)",
+        "ratio_adiciones_pct": "DECIMAL(10,2)",
+        "tiene_sancion_paco": "BOOLEAN",
+        "lineage_hash": "VARCHAR"
+      }
+    },
+    "gold_entity_summary": {
+      "owner": "data_engineering",
+      "primary_key": ["nit_entidad_norm"],
+      "columns": {
+        "nit_entidad_norm": "VARCHAR",
+        "nombre_entidad": "VARCHAR",
+        "codigo_divipola": "VARCHAR",
+        "departamento": "VARCHAR",
+        "municipio": "VARCHAR",
+        "total_contratos": "BIGINT",
+        "valor_total_contratado": "DECIMAL(18,2)",
+        "valor_total_adiciones": "DECIMAL(18,2)",
+        "contratos_directos": "BIGINT",
+        "pct_contratacion_directa": "DECIMAL(10,2)",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE"
+      }
+    },
+    "gold_resolved_entities": {
+      "owner": "data_science",
+      "primary_key": ["entity_id"],
+      "columns": {
+        "entity_id": "VARCHAR",
+        "nit_canonical": "VARCHAR",
+        "dv_valido": "BOOLEAN",
+        "canonical_name": "VARCHAR",
+        "entity_type": "VARCHAR",
+        "aliases_json": "VARCHAR",
+        "raw_nits_json": "VARCHAR",
+        "total_contratos": "INTEGER",
+        "valor_total_cop": "DECIMAL(18,2)",
+        "tiene_sancion_paco": "BOOLEAN",
+        "cluster_confidence": "DECIMAL(5,4)",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE",
+        "lineage_hash": "VARCHAR"
+      }
+    },
+    "gold_ut_memberships": {
+      "owner": "data_science",
+      "primary_key": ["id_contrato", "consortium_entity_id", "member_entity_id"],
+      "columns": {
+        "id_contrato": "VARCHAR",
+        "consortium_entity_id": "VARCHAR",
+        "consortium_name": "VARCHAR",
+        "member_entity_id": "VARCHAR",
+        "member_nit_canonical": "VARCHAR",
+        "member_name": "VARCHAR",
+        "porcentaje_participacion": "DECIMAL(6,2)",
+        "valor_participacion_cop": "DECIMAL(18,2)",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE"
+      }
+    },
+    "gold_entity_graph_edges": {
+      "owner": "data_science",
+      "primary_key": ["edge_id"],
+      "columns": {
+        "edge_id": "VARCHAR",
+        "source_id": "VARCHAR",
+        "source_label": "VARCHAR",
+        "source_type": "VARCHAR",
+        "target_id": "VARCHAR",
+        "target_label": "VARCHAR",
+        "target_type": "VARCHAR",
+        "relation_type": "VARCHAR",
+        "weight_count": "INTEGER",
+        "total_valor_cop": "DECIMAL(18,2)",
+        "sample_contract_id": "VARCHAR"
+      }
+    },
+    "gold_red_flags": {
+      "owner": "data_science",
+      "primary_key": ["flag_id"],
+      "columns": {
+        "flag_id": "VARCHAR",
+        "id_contrato": "VARCHAR",
+        "entity_id_contratista": "VARCHAR",
+        "nit_entidad_norm": "VARCHAR",
+        "rule_id": "VARCHAR",
+        "rule_name": "VARCHAR",
+        "legal_basis": "VARCHAR",
+        "severity": "VARCHAR",
+        "risk_points": "INTEGER",
+        "metric_value": "DECIMAL(18,2)",
+        "threshold_value": "DECIMAL(18,2)",
+        "explanation": "VARCHAR",
+        "rule_sql_hash": "VARCHAR",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE",
+        "lineage_hash": "VARCHAR"
+      }
+    },
+    "gold_entity_risk_scores": {
+      "owner": "data_science",
+      "primary_key": ["entity_id"],
+      "columns": {
+        "entity_id": "VARCHAR",
+        "canonical_name": "VARCHAR",
+        "entity_type": "VARCHAR",
+        "total_flags": "INTEGER",
+        "critical_flags": "INTEGER",
+        "high_flags": "INTEGER",
+        "medium_flags": "INTEGER",
+        "risk_score": "INTEGER",
+        "risk_tier": "VARCHAR",
+        "valor_en_riesgo_cop": "DECIMAL(18,2)",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE"
+      }
+    }
+  }
+}

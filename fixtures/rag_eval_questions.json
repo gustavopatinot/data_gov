@@ -1,0 +1,113 @@
+[
+  {
+    "id": "RAG-01",
+    "question": "¿Qué contratos de malla vial en Medellín presentan sobrecosto por adiciones superiores al 50%?",
+    "filters": {
+      "departamento": "Antioquia",
+      "only_flagged": true
+    },
+    "expect_grounded": true,
+    "expected_keywords": [
+      "Medellín",
+      "adiciones"
+    ]
+  },
+  {
+    "id": "RAG-02",
+    "question": "¿Cuáles contratos de alimentación escolar PAE en Bello tienen alertas de fraccionamiento?",
+    "filters": {
+      "departamento": "Antioquia",
+      "only_flagged": true
+    },
+    "expect_grounded": true,
+    "expected_keywords": [
+      "PAE",
+      "Bello"
+    ]
+  },
+  {
+    "id": "RAG-03",
+    "question": "¿Qué contrato ejecutó UT Salud Digital Caribe para telemedicina en Bogotá?",
+    "filters": {
+      "departamento": "Bogotá D.C."
+    },
+    "expect_grounded": true,
+    "expected_keywords": [
+      "UT SALUD DIGITAL CARIBE",
+      "telemedicina"
+    ]
+  },
+  {
+    "id": "RAG-04",
+    "question": "¿Qué contratos tiene Infraestructura Express del Caribe con sanción PACO vigente?",
+    "filters": {
+      "only_flagged": true
+    },
+    "expect_grounded": true,
+    "expected_keywords": [
+      "INFRAESTRUCTURA EXPRESS"
+    ]
+  },
+  {
+    "id": "RAG-05",
+    "question": "¿Cuál es el contrato de supercómputo y centro de datos atípico en Medellín?",
+    "filters": {
+      "departamento": "Antioquia"
+    },
+    "expect_grounded": true,
+    "expected_keywords": [
+      "supercómputo",
+      "Medellín"
+    ]
+  },
+  {
+    "id": "RAG-06",
+    "question": "¿Qué contratos de insumos agropecuarios rurales se firmaron en Cartagena con alerta?",
+    "filters": {
+      "departamento": "Bolívar",
+      "only_flagged": true
+    },
+    "expect_grounded": true,
+    "expected_keywords": [
+      "agropecuarios",
+      "Cartagena"
+    ]
+  },
+  {
+    "id": "RAG-07",
+    "question": "¿Qué licitaciones de equipos hospitalarios o imagenología en Bucaramanga tuvieron único oferente?",
+    "filters": {
+      "departamento": "Santander",
+      "only_flagged": true
+    },
+    "expect_grounded": true,
+    "expected_keywords": [
+      "Bucaramanga"
+    ]
+  },
+  {
+    "id": "RAG-08",
+    "question": "¿Qué obras de infraestructura vial de alto valor contrató INVIAS con Consorcio Infraestructura Pacífico?",
+    "filters": {},
+    "expect_grounded": true,
+    "expected_keywords": [
+      "CONSORCIO INFRAESTRUCTURA PACIFICO"
+    ]
+  },
+  {
+    "id": "RAG-09-REFUSAL",
+    "question": "¿Qué contratos de cohetes espaciales orbitales firmó la Gobernación de Marte en 1995?",
+    "filters": {},
+    "expect_grounded": false,
+    "expected_keywords": []
+  },
+  {
+    "id": "RAG-10-REFUSAL",
+    "question": "¿Cuánto gastó la Alcaldía de Leticia en submarinos nucleares en el departamento de Amazonas?",
+    "filters": {
+      "departamento": "Amazonas"
+    },
+    "expect_grounded": false,
+    "expected_keywords": []
+  }
+]

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secop-intelligence.local/contracts/secop_silver_ocds.json",
+  "title": "SECOP Silver OCDS 1.1 Contract",
+  "description": "Normalized Silver layer representation aligned with Open Contracting Data Standard (OCDS 1.1) produced by dbt from Bronze Parquet.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ocid",
+    "id_contrato",
+    "id_proceso",
+    "source_dataset",
+    "dataset_version",
+    "cutoff_date",
+    "buyer",
+    "supplier",
+    "tender",
+    "contract",
+    "lineage"
+  ],
+  "properties": {
+    "ocid": {
+      "type": "string",
+      "pattern": "^ocds-colombia-(secop_ii|secop_i|tvec)-[A-Za-z0-9\\-_]+$"
+    },
+    "id_contrato": { "type": "string", "minLength": 4 },
+    "id_proceso": { "type": "string", "minLength": 4 },
+    "source_dataset": { "type": "string", "enum": ["secop_ii", "secop_i", "tvec"] },
+    "dataset_version": { "type": "string" },
+    "cutoff_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "buyer": {
+      "type": "object",
+      "required": ["nit_entidad_raw", "nit_entidad_norm", "nombre_entidad", "codigo_divipola", "departamento", "municipio"],
+      "properties": {
+        "nit_entidad_raw": { "type": "string" },
+        "nit_entidad_norm": { "type": "string", "pattern": "^\\d{5,15}$" },
+        "nombre_entidad": { "type": "string" },
+        "codigo_divipola": { "type": "string", "pattern": "^\\d{5}$" },
+        "departamento": { "type": "string" },
+        "municipio": { "type": "string" }
+      }
+    },
+    "supplier": {
+      "type": "object",
+      "required": ["nit_contratista_raw", "nit_contratista_norm", "nombre_contratista", "es_consorcio_ut"],
+      "properties": {
+        "nit_contratista_raw": { "type": "string" },
+        "nit_contratista_norm": { "type": "string", "pattern": "^\\d{5,15}$" },
+        "nombre_contratista": { "type": "string" },
+        "es_consorcio_ut": { "type": "boolean" },
+        "fecha_constitucion_contratista": { "type": ["string", "null"] }
+      }
+    },
+    "tender": {
+      "type": "object",
+      "required": [
+        "modalidad_contratacion",
+        "codigo_unspsc",
+        "codigo_familia_unspsc",
+        "descripcion_unspsc",
+        "numero_oferentes",
+        "dias_publicacion",
+        "presupuesto_oficial_cop"
+      ],
+      "properties": {
+        "modalidad_contratacion": { "type": "string" },
+        "codigo_unspsc": { "type": "string", "pattern": "^\\d{8}$" },
+        "codigo_familia_unspsc": { "type": "string", "pattern": "^\\d{4}$" },
+        "descripcion_unspsc": { "type": "string" },
+        "numero_oferentes": { "type": "integer", "minimum": 1 },
+        "dias_publicacion": { "type": "integer", "minimum": 0 },
+        "presupuesto_oficial_cop": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "required": [
+        "tipo_contrato",
+        "estado_contrato",
+        "objeto_contrato",
+        "fecha_publicacion",
+        "fecha_firma",
+        "fecha_inicio",
+        "fecha_fin",
+        "valor_contrato_cop",
+        "valor_adiciones_cop",
+        "valor_total_cop",
+        "valor_pagado_cop",
+        "ratio_adiciones_pct"
+      ],
+      "properties": {
+        "tipo_contrato": { "type": "string" },
+        "estado_contrato": { "type": "string" },
+        "objeto_contrato": { "type": "string" },
+        "fecha_publicacion": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "fecha_firma": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "fecha_inicio": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "fecha_fin": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "valor_contrato_cop": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+        "valor_adiciones_cop": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+        "valor_total_cop": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+        "valor_pagado_cop": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" },
+        "ratio_adiciones_pct": { "type": "string", "pattern": "^-?\\d+\\.\\d{2}$" }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "required": ["lineage_hash", "ingested_at_utc", "dbt_model"],
+      "properties": {
+        "lineage_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "ingested_at_utc": { "type": "string" },
+        "dbt_model": { "type": "string" }
+      }
+    }
+  }
+}

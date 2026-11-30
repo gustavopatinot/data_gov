@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secop-intelligence.local/contracts/secop_bronze.schema.json",
+  "title": "SECOP Intelligence Bronze Layer Contract",
+  "description": "Strict Bronze schema for SECOP II, SECOP I, TVEC, DIVIPOLA, UNSPSC, and PACO/DIAN records. All monetary amounts MUST be exact decimal strings (DECIMAL(18,2)); all domain identifiers MUST be strings preserving leading zeros.",
+  "type": "object",
+  "$ref": "#/$defs/secop_contract",
+  "$defs": {
+    "decimal_amount": {
+      "type": "string",
+      "pattern": "^-?\\d+\\.\\d{2}$",
+      "description": "Exact monetary amount serialized as DECIMAL(18,2) string. Floats are strictly prohibited."
+    },
+    "decimal_percentage": {
+      "type": "string",
+      "pattern": "^\\d{1,3}\\.\\d{2}$",
+      "description": "Exact participation percentage serialized with 2 decimal places (0.00 to 100.00)."
+    },
+    "iso_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "ut_member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nit_miembro", "nombre_miembro", "porcentaje_participacion"],
+      "properties": {
+        "nit_miembro": { "type": "string", "minLength": 5, "maxLength": 24 },
+        "nombre_miembro": { "type": "string", "minLength": 2 },
+        "porcentaje_participacion": { "$ref": "#/$defs/decimal_percentage" }
+      }
+    },
+    "secop_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id_contrato",
+        "id_proceso",
+        "source_dataset",
+        "dataset_version",
+        "cutoff_date",
+        "nit_entidad",
+        "nombre_entidad",
+        "codigo_divipola",
+        "nit_contratista",
+        "nombre_contratista",
+        "es_consorcio_ut",
+        "miembros_consorcio_ut",
+        "codigo_unspsc",
+        "modalidad_contratacion",
+        "tipo_contrato",
+        "estado_contrato",
+        "objeto_contrato",
+        "fecha_publicacion",
+        "fecha_firma",
+        "fecha_inicio",
+        "fecha_fin",
+        "fecha_constitucion_contratista",
+        "numero_oferentes",
+        "valor_contrato",
+        "valor_adiciones",
+        "valor_pagado",
+        "presupuesto_oficial"
+      ],
+      "properties": {
+        "id_contrato": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "id_proceso": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "source_dataset": { "type": "string", "enum": ["secop_ii", "secop_i", "tvec"] },
+        "dataset_version": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "cutoff_date": { "$ref": "#/$defs/iso_date" },
+        "nit_entidad": { "type": "string", "minLength": 5, "maxLength": 24 },
+        "nombre_entidad": { "type": "string", "minLength": 3 },
+        "codigo_divipola": { "type": "string", "pattern": "^\\d{5}$" },
+        "nit_contratista": { "type": "string", "minLength": 5, "maxLength": 24 },
+        "nombre_contratista": { "type": "string", "minLength": 2 },
+        "es_consorcio_ut": { "type": "boolean" },
+        "miembros_consorcio_ut": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ut_member" }
+        },
+        "codigo_unspsc": { "type": "string", "pattern": "^\\d{8}$" },
+        "modalidad_contratacion": {
+          "type": "string",
+          "enum": [
+            "Licitación Pública",
+            "Selección Abreviada",
+            "Contratación Directa",
+            "Mínima Cuantía",
+            "Concurso de Méritos",
+            "Acuerdo Marco de Precios"
+          ]
+        },
+        "tipo_contrato": {
+          "type": "string",
+          "enum": [
+            "Obra",
+            "Prestación de Servicios",
+            "Suministro",
+            "Consultoría",
+            "Compraventa",
+            "Interventoría"
+          ]
+        },
+        "estado_contrato": {
+          "type": "string",
+          "enum": ["En Ejecución", "Liquidado", "Terminado", "Suspendido", "Modificado"]
+        },
+        "objeto_contrato": { "type": "string", "minLength": 10 },
+        "fecha_publicacion": { "$ref": "#/$defs/iso_date" },
+        "fecha_firma": { "$ref": "#/$defs/iso_date" },
+        "fecha_inicio": { "$ref": "#/$defs/iso_date" },
+        "fecha_fin": { "$ref": "#/$defs/iso_date" },
+        "fecha_constitucion_contratista": {
+          "oneOf": [{ "$ref": "#/$defs/iso_date" }, { "type": "null" }]
+        },
+        "numero_oferentes": { "type": "integer", "minimum": 1 },
+        "valor_contrato": { "$ref": "#/$defs/decimal_amount" },
+        "valor_adiciones": { "$ref": "#/$defs/decimal_amount" },
+        "valor_pagado": { "$ref": "#/$defs/decimal_amount" },
+        "presupuesto_oficial": { "$ref": "#/$defs/decimal_amount" }
+      }
+    },
+    "divipola_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["codigo_divipola", "codigo_departamento", "departamento", "municipio", "region"],
+      "properties": {
+        "codigo_divipola": { "type": "string", "pattern": "^\\d{5}$" },
+        "codigo_departamento": { "type": "string", "pattern": "^\\d{2}$" },
+        "departamento": { "type": "string", "minLength": 2 },
+        "municipio": { "type": "string", "minLength": 2 },
+        "region": { "type": "string", "minLength": 2 }
+      }
+    },
+    "unspsc_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["codigo_unspsc", "codigo_segmento", "codigo_familia", "descripcion_unspsc", "sector"],
+      "properties": {
+        "codigo_unspsc": { "type": "string", "pattern": "^\\d{8}$" },
+        "codigo_segmento": { "type": "string", "pattern": "^\\d{2}$" },
+        "codigo_familia": { "type": "string", "pattern": "^\\d{4}$" },
+        "descripcion_unspsc": { "type": "string", "minLength": 3 },
+        "sector": { "type": "string", "minLength": 2 }
+      }
+    },
+    "paco_sanction_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id_sancion",
+        "nit_sancionado",
+        "nombre_sancionado",
+        "fuente_sancion",
+        "tipo_sancion",
+        "fecha_inicio_sancion",
+        "fecha_fin_sancion",
+        "monto_sancion",
+        "vigente"
+      ],
+      "properties": {
+        "id_sancion": { "type": "string", "minLength": 4 },
+        "nit_sancionado": { "type": "string", "minLength": 5, "maxLength": 24 },
+        "nombre_sancionado": { "type": "string", "minLength": 2 },
+        "fuente_sancion": { "type": "string", "enum": ["PACO", "SIRI", "DIAN", "CONTRALORIA"] },
+        "tipo_sancion": { "type": "string", "minLength": 3 },
+        "fecha_inicio_sancion": { "$ref": "#/$defs/iso_date" },
+        "fecha_fin_sancion": { "$ref": "#/$defs/iso_date" },
+        "monto_sancion": { "$ref": "#/$defs/decimal_amount" },
+        "vigente": { "type": "boolean" }
+      }
+    }
+  }
+}

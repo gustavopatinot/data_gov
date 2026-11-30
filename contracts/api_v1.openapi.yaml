@@ -1,0 +1,624 @@
+openapi: 3.1.0
+info:
+  title: SECOP Intelligence API
+  version: 1.0.0
+  description: >
+    API analítica y forense sobre la capa Gold de SECOP I/II, TVEC, DIVIPOLA, UNSPSC y PACO.
+    Todos los montos se serializan como strings decimales exactos DECIMAL(18,2) y los identificadores
+    (NIT, DIVIPOLA, UNSPSC, id_contrato) como strings preservando ceros a la izquierda.
+servers:
+  - url: http://localhost:8000
+    description: Local zero-copy DuckDB server
+
+paths:
+  /health:
+    get:
+      summary: Estado del servicio y linaje del corte activo
+      operationId: getHealth
+      responses:
+        "200":
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/v1/summary:
+    get:
+      summary: Resumen ejecutivo de contratación, riesgo y linaje
+      operationId: getSummary
+      responses:
+        "200":
+          description: Indicadores agregados de la capa Gold
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecutiveSummary"
+
+  /api/v1/contracts:
+    get:
+      summary: Listar contratos de la capa Gold con filtros estructurados
+      operationId: listContracts
+      parameters:
+        - name: departamento
+          in: query
+          schema: { type: string }
+        - name: codigo_divipola
+          in: query
+          schema: { type: string, pattern: "^\\d{5}$" }
+        - name: codigo_unspsc
+          in: query
+          schema: { type: string }
+        - name: modalidad
+          in: query
+          schema: { type: string }
+        - name: risk_tier
+          in: query
+          schema: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
+        - name: min_valor
+          in: query
+          schema: { type: string, pattern: "^-?\\d+(\\.\\d{1,2})?$" }
+        - name: max_valor
+          in: query
+          schema: { type: string, pattern: "^-?\\d+(\\.\\d{1,2})?$" }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 25 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200":
+          description: Página de contratos Gold
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractListResponse"
+
+  /api/v1/contracts/{id_contrato}:
+    get:
+      summary: Detalle forense de un contrato con alertas Red Flag, miembros UT y linaje
+      operationId: getContractDetail
+      parameters:
+        - name: id_contrato
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Detalle del contrato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDetail"
+        "404":
+          description: Contrato no encontrado
+
+  /api/v1/entities:
+    get:
+      summary: Listar entidades y contratistas resueltos (Entity Resolution) con puntaje de riesgo
+      operationId: listEntities
+      parameters:
+        - name: entity_type
+          in: query
+          schema: { type: string, enum: [SUPPLIER, CONSORTIUM_UT, BUYER] }
+        - name: risk_tier
+          in: query
+          schema: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 30 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200":
+          description: Entidades resueltas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityListResponse"
+
+  /api/v1/entities/{entity_id}/graph:
+    get:
+      summary: Subgrafo de relaciones de una entidad (Entidades, Consorcios/UT, Miembros y Contratos)
+      operationId: getEntityGraph
+      parameters:
+        - name: entity_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Grafo de nodos y aristas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntityGraphResponse"
+        "404":
+          description: Entidad no encontrada
+
+  /api/v1/red-flags:
+    get:
+      summary: Listar alertas de integridad (Ley 80/1150) con trazabilidad SQL
+      operationId: listRedFlags
+      parameters:
+        - name: rule_id
+          in: query
+          schema: { type: string }
+        - name: severity
+          in: query
+          schema: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
+        - name: departamento
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200":
+          description: Alertas Red Flag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RedFlagListResponse"
+
+  /api/v1/search/hybrid:
+    post:
+      summary: Búsqueda semántica híbrida (vector + filtros estructurados DuckDB)
+      operationId: hybridSearch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HybridSearchRequest"
+      responses:
+        "200":
+          description: Resultados ordenados por relevancia híbrida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HybridSearchResponse"
+
+  /api/v1/rag/query:
+    post:
+      summary: Asistente forense RAG con grounding verificado (citas id_contrato y montos exactos)
+      operationId: ragQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RagQueryRequest"
+      responses:
+        "200":
+          description: Respuesta forense con citas verificables o rechazo seguro sin evidencia
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RagQueryResponse"
+
+components:
+  schemas:
+    DecimalString:
+      type: string
+      pattern: "^-?\\d+\\.\\d{2}$"
+      example: "450000000.00"
+
+    HealthResponse:
+      type: object
+      required: [status, db_connected, dataset_version, cutoff_date, gold_contracts_count, red_flags_count]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        db_connected: { type: boolean }
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        gold_contracts_count: { type: integer }
+        red_flags_count: { type: integer }
+
+    ExecutiveSummary:
+      type: object
+      required:
+        - dataset_version
+        - cutoff_date
+        - total_contracts
+        - total_value_cop
+        - total_additions_cop
+        - total_entities_resolved
+        - total_red_flags
+        - contracts_with_flags
+        - value_at_risk_cop
+        - by_severity
+        - by_department
+        - by_modality
+      properties:
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        total_contracts: { type: integer }
+        total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+        total_additions_cop: { $ref: "#/components/schemas/DecimalString" }
+        total_entities_resolved: { type: integer }
+        total_red_flags: { type: integer }
+        contracts_with_flags: { type: integer }
+        value_at_risk_cop: { $ref: "#/components/schemas/DecimalString" }
+        by_severity:
+          type: array
+          items:
+            type: object
+            required: [severity, count]
+            properties:
+              severity: { type: string }
+              count: { type: integer }
+        by_department:
+          type: array
+          items:
+            type: object
+            required: [departamento, codigo_divipola_prefix, contracts, total_value_cop, flags]
+            properties:
+              departamento: { type: string }
+              codigo_divipola_prefix: { type: string }
+              contracts: { type: integer }
+              total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+              flags: { type: integer }
+        by_modality:
+          type: array
+          items:
+            type: object
+            required: [modalidad, contracts, total_value_cop]
+            properties:
+              modalidad: { type: string }
+              contracts: { type: integer }
+              total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+
+    ContractSummary:
+      type: object
+      required:
+        - id_contrato
+        - ocid
+        - source_dataset
+        - nombre_entidad
+        - nit_entidad_norm
+        - codigo_divipola
+        - departamento
+        - municipio
+        - nombre_contratista
+        - nit_contratista_norm
+        - es_consorcio_ut
+        - codigo_unspsc
+        - modalidad_contratacion
+        - estado_contrato
+        - objeto_contrato
+        - fecha_firma
+        - valor_contrato
+        - valor_adiciones
+        - valor_total
+        - flags_count
+        - max_severity
+        - dataset_version
+        - cutoff_date
+        - lineage_hash
+      properties:
+        id_contrato: { type: string }
+        ocid: { type: string }
+        source_dataset: { type: string }
+        nombre_entidad: { type: string }
+        nit_entidad_norm: { type: string }
+        codigo_divipola: { type: string }
+        departamento: { type: string }
+        municipio: { type: string }
+        nombre_contratista: { type: string }
+        nit_contratista_norm: { type: string }
+        es_consorcio_ut: { type: boolean }
+        codigo_unspsc: { type: string }
+        descripcion_unspsc: { type: string }
+        modalidad_contratacion: { type: string }
+        tipo_contrato: { type: string }
+        estado_contrato: { type: string }
+        objeto_contrato: { type: string }
+        fecha_firma: { type: string }
+        valor_contrato: { $ref: "#/components/schemas/DecimalString" }
+        valor_adiciones: { $ref: "#/components/schemas/DecimalString" }
+        valor_total: { $ref: "#/components/schemas/DecimalString" }
+        flags_count: { type: integer }
+        max_severity: { type: string }
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        lineage_hash: { type: string }
+
+    ContractListResponse:
+      type: object
+      required: [total, limit, offset, items]
+      properties:
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ContractSummary" }
+
+    UtMembershipItem:
+      type: object
+      required: [member_entity_id, member_nit_canonical, member_name, porcentaje_participacion, valor_participacion_cop]
+      properties:
+        member_entity_id: { type: string }
+        member_nit_canonical: { type: string }
+        member_name: { type: string }
+        porcentaje_participacion: { $ref: "#/components/schemas/DecimalString" }
+        valor_participacion_cop: { $ref: "#/components/schemas/DecimalString" }
+
+    RedFlagItem:
+      type: object
+      required:
+        - flag_id
+        - id_contrato
+        - rule_id
+        - rule_name
+        - legal_basis
+        - severity
+        - risk_points
+        - metric_value
+        - threshold_value
+        - explanation
+        - rule_sql_hash
+        - dataset_version
+        - cutoff_date
+        - lineage_hash
+      properties:
+        flag_id: { type: string }
+        id_contrato: { type: string }
+        entity_id_contratista: { type: string }
+        nombre_entidad: { type: string }
+        nombre_contratista: { type: string }
+        departamento: { type: string }
+        valor_total: { $ref: "#/components/schemas/DecimalString" }
+        rule_id: { type: string }
+        rule_name: { type: string }
+        legal_basis: { type: string }
+        severity: { type: string }
+        risk_points: { type: integer }
+        metric_value: { $ref: "#/components/schemas/DecimalString" }
+        threshold_value: { $ref: "#/components/schemas/DecimalString" }
+        explanation: { type: string }
+        rule_sql_hash: { type: string }
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        lineage_hash: { type: string }
+
+    ContractDetail:
+      allOf:
+        - $ref: "#/components/schemas/ContractSummary"
+        - type: object
+          required:
+            - id_proceso
+            - fecha_publicacion
+            - fecha_inicio
+            - fecha_fin
+            - dias_publicacion
+            - numero_oferentes
+            - valor_pagado
+            - presupuesto_oficial
+            - ratio_adiciones_pct
+            - tiene_sancion_paco
+            - red_flags
+            - ut_members
+          properties:
+            id_proceso: { type: string }
+            fecha_publicacion: { type: string }
+            fecha_inicio: { type: string }
+            fecha_fin: { type: string }
+            dias_publicacion: { type: integer }
+            numero_oferentes: { type: integer }
+            valor_pagado: { $ref: "#/components/schemas/DecimalString" }
+            presupuesto_oficial: { $ref: "#/components/schemas/DecimalString" }
+            ratio_adiciones_pct: { $ref: "#/components/schemas/DecimalString" }
+            tiene_sancion_paco: { type: boolean }
+            red_flags:
+              type: array
+              items: { $ref: "#/components/schemas/RedFlagItem" }
+            ut_members:
+              type: array
+              items: { $ref: "#/components/schemas/UtMembershipItem" }
+
+    ResolvedEntityItem:
+      type: object
+      required:
+        - entity_id
+        - nit_canonical
+        - dv_valido
+        - canonical_name
+        - entity_type
+        - aliases
+        - raw_nits
+        - total_contratos
+        - valor_total_cop
+        - tiene_sancion_paco
+        - risk_score
+        - risk_tier
+        - total_flags
+      properties:
+        entity_id: { type: string }
+        nit_canonical: { type: string }
+        dv_valido: { type: boolean }
+        canonical_name: { type: string }
+        entity_type: { type: string }
+        aliases:
+          type: array
+          items: { type: string }
+        raw_nits:
+          type: array
+          items: { type: string }
+        total_contratos: { type: integer }
+        valor_total_cop: { $ref: "#/components/schemas/DecimalString" }
+        tiene_sancion_paco: { type: boolean }
+        risk_score: { type: integer }
+        risk_tier: { type: string }
+        total_flags: { type: integer }
+
+    EntityListResponse:
+      type: object
+      required: [total, limit, offset, items]
+      properties:
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ResolvedEntityItem" }
+
+    EntityGraphResponse:
+      type: object
+      required: [center_entity_id, nodes, edges]
+      properties:
+        center_entity_id: { type: string }
+        nodes:
+          type: array
+          items:
+            type: object
+            required: [id, label, node_type, risk_tier, sanctioned]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              node_type: { type: string }
+              risk_tier: { type: string }
+              sanctioned: { type: boolean }
+        edges:
+          type: array
+          items:
+            type: object
+            required: [edge_id, source, target, relation_type, weight_count, total_valor_cop, sample_contract_id]
+            properties:
+              edge_id: { type: string }
+              source: { type: string }
+              target: { type: string }
+              relation_type: { type: string }
+              weight_count: { type: integer }
+              total_valor_cop: { $ref: "#/components/schemas/DecimalString" }
+              sample_contract_id: { type: string }
+
+    RedFlagListResponse:
+      type: object
+      required: [total, limit, offset, items]
+      properties:
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/RedFlagItem" }
+
+    HybridSearchRequest:
+      type: object
+      required: [query]
+      properties:
+        query: { type: string, minLength: 2 }
+        departamento: { type: string }
+        codigo_divipola: { type: string }
+        codigo_unspsc: { type: string }
+        modalidad: { type: string }
+        min_valor: { type: string }
+        max_valor: { type: string }
+        only_flagged: { type: boolean, default: false }
+        top_k: { type: integer, minimum: 1, maximum: 50, default: 10 }
+
+    HybridSearchHit:
+      type: object
+      required:
+        - id_contrato
+        - score
+        - semantic_score
+        - structured_boost
+        - nombre_entidad
+        - nombre_contratista
+        - departamento
+        - objeto_contrato
+        - valor_total
+        - flags_count
+        - dataset_version
+        - cutoff_date
+        - lineage_hash
+      properties:
+        id_contrato: { type: string }
+        score: { type: number }
+        semantic_score: { type: number }
+        structured_boost: { type: number }
+        nombre_entidad: { type: string }
+        nombre_contratista: { type: string }
+        departamento: { type: string }
+        modalidad_contratacion: { type: string }
+        objeto_contrato: { type: string }
+        valor_total: { $ref: "#/components/schemas/DecimalString" }
+        flags_count: { type: integer }
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        lineage_hash: { type: string }
+
+    HybridSearchResponse:
+      type: object
+      required: [query, total_candidates, latency_ms, hits]
+      properties:
+        query: { type: string }
+        total_candidates: { type: integer }
+        latency_ms: { type: number }
+        hits:
+          type: array
+          items: { $ref: "#/components/schemas/HybridSearchHit" }
+
+    RagQueryRequest:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, minLength: 3 }
+        departamento: { type: string }
+        codigo_unspsc: { type: string }
+        only_flagged: { type: boolean, default: false }
+        top_k: { type: integer, minimum: 1, maximum: 15, default: 5 }
+
+    RagCitation:
+      type: object
+      required:
+        - id_contrato
+        - nombre_entidad
+        - nombre_contratista
+        - valor_total
+        - valor_adiciones
+        - dataset_version
+        - cutoff_date
+        - lineage_hash
+        - red_flag_rules
+      properties:
+        id_contrato: { type: string }
+        nombre_entidad: { type: string }
+        nombre_contratista: { type: string }
+        valor_total: { $ref: "#/components/schemas/DecimalString" }
+        valor_adiciones: { $ref: "#/components/schemas/DecimalString" }
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        lineage_hash: { type: string }
+        red_flag_rules:
+          type: array
+          items: { type: string }
+
+    RagQueryResponse:
+      type: object
+      required: [question, grounded, answer, citations, latency_ms, dataset_version, cutoff_date]
+      properties:
+        question: { type: string }
+        grounded: { type: boolean }
+        refusal_reason: { type: ["string", "null"] }
+        answer: { type: string }
+        citations:
+          type: array
+          items: { $ref: "#/components/schemas/RagCitation" }
+        latency_ms: { type: number }
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
