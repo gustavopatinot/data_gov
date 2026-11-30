@@ -79,13 +79,24 @@ def test_openapi_and_gold_contracts_are_well_formed() -> None:
         "/api/v1/summary",
         "/api/v1/contracts",
         "/api/v1/contracts/{id_contrato}",
+        "/api/v1/contracts/{id_contrato}/ocds",
+        "/api/v1/ocds/package",
+        "/api/v1/export/contracts",
         "/api/v1/entities",
         "/api/v1/entities/{entity_id}/graph",
+        "/api/v1/buyers/{nit_entidad}",
+        "/api/v1/suppliers/{entity_id}",
         "/api/v1/red-flags",
+        "/api/v1/spending/explorer",
+        "/api/v1/markets",
+        "/api/v1/scores/good-procurement",
+        "/api/v1/competency-questions",
+        "/api/v1/competency-questions/{question_id}/run",
+        "/api/v1/data-quality",
         "/api/v1/search/hybrid",
         "/api/v1/rag/query",
     ):
-        assert required_path in openapi["paths"]
+        assert required_path in openapi["paths"], f"Missing OpenAPI path: {required_path}"
 
     gold = json.loads((CONTRACTS_DIR / "gold_analytics.schema.json").read_text(encoding="utf-8"))
     expected_tables = {
@@ -96,5 +107,8 @@ def test_openapi_and_gold_contracts_are_well_formed() -> None:
         "gold_entity_graph_edges",
         "gold_red_flags",
         "gold_entity_risk_scores",
+        "gold_market_concentration",
+        "gold_procurement_scores",
+        "gold_data_quality_metrics",
     }
     assert expected_tables.issubset(set(gold["tables"].keys()))

@@ -208,6 +208,220 @@ paths:
               schema:
                 $ref: "#/components/schemas/RagQueryResponse"
 
+  /api/v1/spending/explorer:
+    get:
+      summary: Explorador jerárquico del gasto público (USAspending Spending Explorer + Mapa Colombia)
+      operationId: getSpendingExplorer
+      parameters:
+        - name: dimension
+          in: query
+          schema:
+            type: string
+            enum: [region, departamento, entidad, sector, modalidad]
+            default: sector
+        - name: departamento
+          in: query
+          schema: { type: string }
+        - name: sector
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Jerarquía del gasto y mapa territorial por departamento/DIVIPOLA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpendingExplorerResponse"
+
+  /api/v1/markets:
+    get:
+      summary: Análisis de mercados públicos y concentración HHI por sector UNSPSC (Opentender Market Analysis)
+      operationId: getMarketsAnalysis
+      responses:
+        "200":
+          description: Indicadores de concentración HHI, oferente único y competencia por sector
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketsAnalysisResponse"
+
+  /api/v1/scores/good-procurement:
+    get:
+      summary: Índice de Buena Contratación Colombia (Transparencia + Integridad) con pesos ajustables (Opentender)
+      operationId: getGoodProcurementScores
+      parameters:
+        - name: w_transparency
+          in: query
+          schema: { type: number, minimum: 0, maximum: 100, default: 50 }
+        - name: w_integrity
+          in: query
+          schema: { type: number, minimum: 0, maximum: 100, default: 50 }
+        - name: w_rf001
+          in: query
+          schema: { type: number, minimum: 0, maximum: 5, default: 1.0 }
+        - name: w_rf002
+          in: query
+          schema: { type: number, minimum: 0, maximum: 5, default: 1.5 }
+        - name: w_rf003
+          in: query
+          schema: { type: number, minimum: 0, maximum: 5, default: 1.0 }
+        - name: w_rf004
+          in: query
+          schema: { type: number, minimum: 0, maximum: 5, default: 2.0 }
+        - name: w_rf005
+          in: query
+          schema: { type: number, minimum: 0, maximum: 5, default: 1.0 }
+      responses:
+        "200":
+          description: Puntajes recalculados de Buena Contratación por entidad compradora
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoodProcurementResponse"
+
+  /api/v1/buyers/{nit_entidad}:
+    get:
+      summary: Perfil 360° de Entidad Compradora Estatal (USAspending Agency Profile + Opentender)
+      operationId: getBuyerProfile
+      parameters:
+        - name: nit_entidad
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Ficha completa de la entidad compradora
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuyerProfileResponse"
+        "404":
+          description: Entidad compradora no encontrada
+
+  /api/v1/suppliers/{entity_id}:
+    get:
+      summary: Perfil 360° de Proveedor o Consorcio/UT (USAspending Recipient Profile + PACO)
+      operationId: getSupplierProfile
+      parameters:
+        - name: entity_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Ficha completa del proveedor o Consorcio/UT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierProfileResponse"
+        "404":
+          description: Proveedor no encontrado
+
+  /api/v1/contracts/{id_contrato}/ocds:
+    get:
+      summary: Exportar contrato individual en formato estándar OCDS 1.1 Release Package JSON (5 etapas)
+      operationId: getContractOcdsRelease
+      parameters:
+        - name: id_contrato
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paquete OCDS 1.1 Release Package JSON
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OcdsReleasePackage"
+        "404":
+          description: Contrato no encontrado
+
+  /api/v1/ocds/package:
+    get:
+      summary: Exportar lote filtrado de contratos en formato OCDS 1.1 Release Package JSON
+      operationId: getOcdsPackage
+      parameters:
+        - name: departamento
+          in: query
+          schema: { type: string }
+        - name: modalidad
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        "200":
+          description: Paquete OCDS 1.1 con múltiples releases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OcdsReleasePackage"
+
+  /api/v1/export/contracts:
+    get:
+      summary: Download Center forense — descarga de contratos filtrados en CSV o JSON con linaje (USAspending)
+      operationId: exportContracts
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [csv, json], default: csv }
+        - name: departamento
+          in: query
+          schema: { type: string }
+        - name: modalidad
+          in: query
+          schema: { type: string }
+        - name: risk_tier
+          in: query
+          schema: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }
+      responses:
+        "200":
+          description: Archivo descargable CSV o JSON con trazabilidad del corte
+
+  /api/v1/competency-questions:
+    get:
+      summary: Catálogo de Preguntas de Competencia auditables sobre el Grafo Contractual (TED Open Data Service)
+      operationId: listCompetencyQuestions
+      responses:
+        "200":
+          description: Lista de preguntas analíticas preconstruidas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetencyQuestionListResponse"
+
+  /api/v1/competency-questions/{question_id}/run:
+    post:
+      summary: Ejecutar una Pregunta de Competencia auditable contra la capa Gold y el Grafo Contractual
+      operationId: runCompetencyQuestion
+      parameters:
+        - name: question_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Resultado tabular, SQL auditable y hash de consulta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompetencyQuestionRunResponse"
+        "404":
+          description: Pregunta de competencia no encontrada
+
+  /api/v1/data-quality:
+    get:
+      summary: Monitor de Calidad de Datos del SECOP (PPDS Data Quality Business Rules)
+      operationId: getDataQualityReport
+      responses:
+        "200":
+          description: Métricas de completitud, DV DIAN, ceros iniciales, decimales y cuarentena
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataQualityResponse"
+
 components:
   schemas:
     DecimalString:
@@ -622,3 +836,404 @@ components:
         latency_ms: { type: number }
         dataset_version: { type: string }
         cutoff_date: { type: string }
+
+    SpendingNode:
+      type: object
+      required: [key, label, contracts, total_value_cop, share_pct, flags_count]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        sublabel: { type: string }
+        contracts: { type: integer }
+        total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+        share_pct: { $ref: "#/components/schemas/DecimalString" }
+        flags_count: { type: integer }
+
+    DepartmentMapMetric:
+      type: object
+      required: [codigo_departamento, departamento, region, contracts, total_value_cop, flags_count, good_procurement_score]
+      properties:
+        codigo_departamento: { type: string }
+        departamento: { type: string }
+        region: { type: string }
+        contracts: { type: integer }
+        total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+        flags_count: { type: integer }
+        good_procurement_score: { $ref: "#/components/schemas/DecimalString" }
+
+    SpendingExplorerResponse:
+      type: object
+      required: [dimension, total_value_cop, total_contracts, nodes, map_departments, dataset_version, cutoff_date]
+      properties:
+        dimension: { type: string }
+        total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+        total_contracts: { type: integer }
+        nodes:
+          type: array
+          items: { $ref: "#/components/schemas/SpendingNode" }
+        map_departments:
+          type: array
+          items: { $ref: "#/components/schemas/DepartmentMapMetric" }
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+
+    MarketSectorItem:
+      type: object
+      required:
+        - codigo_unspsc
+        - descripcion_unspsc
+        - sector
+        - total_contratos
+        - unique_buyers
+        - unique_suppliers
+        - valor_total_cop
+        - hhi_index
+        - hhi_tier
+        - top4_share_pct
+        - single_bidder_pct
+        - direct_contracting_pct
+        - consortium_share_pct
+        - avg_good_procurement_score
+        - top_supplier_entity_id
+        - top_supplier_name
+      properties:
+        codigo_unspsc: { type: string }
+        descripcion_unspsc: { type: string }
+        sector: { type: string }
+        total_contratos: { type: integer }
+        unique_buyers: { type: integer }
+        unique_suppliers: { type: integer }
+        valor_total_cop: { $ref: "#/components/schemas/DecimalString" }
+        hhi_index: { $ref: "#/components/schemas/DecimalString" }
+        hhi_tier: { type: string }
+        top4_share_pct: { $ref: "#/components/schemas/DecimalString" }
+        single_bidder_pct: { $ref: "#/components/schemas/DecimalString" }
+        direct_contracting_pct: { $ref: "#/components/schemas/DecimalString" }
+        consortium_share_pct: { $ref: "#/components/schemas/DecimalString" }
+        avg_good_procurement_score: { $ref: "#/components/schemas/DecimalString" }
+        top_supplier_entity_id: { type: string }
+        top_supplier_name: { type: string }
+
+    MarketsAnalysisResponse:
+      type: object
+      required: [dataset_version, cutoff_date, avg_hhi, avg_single_bidder_pct, avg_direct_contracting_pct, sectors]
+      properties:
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        avg_hhi: { $ref: "#/components/schemas/DecimalString" }
+        avg_single_bidder_pct: { $ref: "#/components/schemas/DecimalString" }
+        avg_direct_contracting_pct: { $ref: "#/components/schemas/DecimalString" }
+        sectors:
+          type: array
+          items: { $ref: "#/components/schemas/MarketSectorItem" }
+
+    GoodProcurementItem:
+      type: object
+      required:
+        - nit_entidad_norm
+        - nombre_entidad
+        - codigo_divipola
+        - departamento
+        - municipio
+        - total_contratos
+        - valor_total_cop
+        - transparency_score
+        - integrity_score
+        - good_procurement_score
+        - pct_complete_fields
+        - pct_valid_dian_dv
+        - pct_open_competition
+        - pct_multi_bidder
+        - rf001_rate_pct
+        - rf002_rate_pct
+        - rf003_rate_pct
+        - rf004_rate_pct
+        - rf005_rate_pct
+      properties:
+        nit_entidad_norm: { type: string }
+        nombre_entidad: { type: string }
+        codigo_divipola: { type: string }
+        departamento: { type: string }
+        municipio: { type: string }
+        total_contratos: { type: integer }
+        valor_total_cop: { $ref: "#/components/schemas/DecimalString" }
+        transparency_score: { $ref: "#/components/schemas/DecimalString" }
+        integrity_score: { $ref: "#/components/schemas/DecimalString" }
+        good_procurement_score: { $ref: "#/components/schemas/DecimalString" }
+        pct_complete_fields: { $ref: "#/components/schemas/DecimalString" }
+        pct_valid_dian_dv: { $ref: "#/components/schemas/DecimalString" }
+        pct_open_competition: { $ref: "#/components/schemas/DecimalString" }
+        pct_multi_bidder: { $ref: "#/components/schemas/DecimalString" }
+        rf001_rate_pct: { $ref: "#/components/schemas/DecimalString" }
+        rf002_rate_pct: { $ref: "#/components/schemas/DecimalString" }
+        rf003_rate_pct: { $ref: "#/components/schemas/DecimalString" }
+        rf004_rate_pct: { $ref: "#/components/schemas/DecimalString" }
+        rf005_rate_pct: { $ref: "#/components/schemas/DecimalString" }
+
+    GoodProcurementResponse:
+      type: object
+      required: [dataset_version, cutoff_date, weights, avg_transparency_score, avg_integrity_score, avg_good_procurement_score, buyers]
+      properties:
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        weights:
+          type: object
+          additionalProperties: { type: number }
+        avg_transparency_score: { $ref: "#/components/schemas/DecimalString" }
+        avg_integrity_score: { $ref: "#/components/schemas/DecimalString" }
+        avg_good_procurement_score: { $ref: "#/components/schemas/DecimalString" }
+        buyers:
+          type: array
+          items: { $ref: "#/components/schemas/GoodProcurementItem" }
+
+    BuyerProfileResponse:
+      type: object
+      required:
+        - nit_entidad_norm
+        - nombre_entidad
+        - codigo_divipola
+        - departamento
+        - municipio
+        - total_contratos
+        - valor_total_cop
+        - valor_adiciones_cop
+        - pct_contratacion_directa
+        - transparency_score
+        - integrity_score
+        - good_procurement_score
+        - top_suppliers
+        - by_modality
+        - monthly_spend
+        - recent_contracts
+        - red_flags
+      properties:
+        nit_entidad_norm: { type: string }
+        nombre_entidad: { type: string }
+        codigo_divipola: { type: string }
+        departamento: { type: string }
+        municipio: { type: string }
+        total_contratos: { type: integer }
+        valor_total_cop: { $ref: "#/components/schemas/DecimalString" }
+        valor_adiciones_cop: { $ref: "#/components/schemas/DecimalString" }
+        pct_contratacion_directa: { $ref: "#/components/schemas/DecimalString" }
+        transparency_score: { $ref: "#/components/schemas/DecimalString" }
+        integrity_score: { $ref: "#/components/schemas/DecimalString" }
+        good_procurement_score: { $ref: "#/components/schemas/DecimalString" }
+        top_suppliers:
+          type: array
+          items:
+            type: object
+            required: [entity_id, canonical_name, contracts, total_value_cop]
+            properties:
+              entity_id: { type: string }
+              canonical_name: { type: string }
+              contracts: { type: integer }
+              total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+        by_modality:
+          type: array
+          items:
+            type: object
+            required: [modalidad, contracts, total_value_cop]
+            properties:
+              modalidad: { type: string }
+              contracts: { type: integer }
+              total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+        monthly_spend:
+          type: array
+          items:
+            type: object
+            required: [month, contracts, total_value_cop]
+            properties:
+              month: { type: string }
+              contracts: { type: integer }
+              total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+        recent_contracts:
+          type: array
+          items: { $ref: "#/components/schemas/ContractSummary" }
+        red_flags:
+          type: array
+          items: { $ref: "#/components/schemas/RedFlagItem" }
+
+    SupplierProfileResponse:
+      type: object
+      required:
+        - entity_id
+        - nit_canonical
+        - dv_valido
+        - canonical_name
+        - entity_type
+        - aliases
+        - raw_nits
+        - tiene_sancion_paco
+        - total_contratos
+        - valor_total_cop
+        - risk_score
+        - risk_tier
+        - total_flags
+        - top_buyers
+        - consortia_memberships
+        - contracts
+        - red_flags
+      properties:
+        entity_id: { type: string }
+        nit_canonical: { type: string }
+        dv_valido: { type: boolean }
+        canonical_name: { type: string }
+        entity_type: { type: string }
+        aliases:
+          type: array
+          items: { type: string }
+        raw_nits:
+          type: array
+          items: { type: string }
+        tiene_sancion_paco: { type: boolean }
+        total_contratos: { type: integer }
+        valor_total_cop: { $ref: "#/components/schemas/DecimalString" }
+        risk_score: { type: integer }
+        risk_tier: { type: string }
+        total_flags: { type: integer }
+        top_buyers:
+          type: array
+          items:
+            type: object
+            required: [nit_entidad_norm, nombre_entidad, departamento, contracts, total_value_cop]
+            properties:
+              nit_entidad_norm: { type: string }
+              nombre_entidad: { type: string }
+              departamento: { type: string }
+              contracts: { type: integer }
+              total_value_cop: { $ref: "#/components/schemas/DecimalString" }
+        consortia_memberships:
+          type: array
+          items:
+            type: object
+            required: [id_contrato, consortium_entity_id, consortium_name, member_entity_id, member_name, porcentaje_participacion, valor_participacion_cop]
+            properties:
+              id_contrato: { type: string }
+              consortium_entity_id: { type: string }
+              consortium_name: { type: string }
+              member_entity_id: { type: string }
+              member_name: { type: string }
+              porcentaje_participacion: { $ref: "#/components/schemas/DecimalString" }
+              valor_participacion_cop: { $ref: "#/components/schemas/DecimalString" }
+        contracts:
+          type: array
+          items: { $ref: "#/components/schemas/ContractSummary" }
+        red_flags:
+          type: array
+          items: { $ref: "#/components/schemas/RedFlagItem" }
+
+    OcdsReleasePackage:
+      type: object
+      required: [version, uri, publishedDate, publisher, license, releases]
+      properties:
+        version: { type: string, example: "1.1" }
+        uri: { type: string }
+        publishedDate: { type: string }
+        publisher:
+          type: object
+          required: [name, scheme]
+          properties:
+            name: { type: string }
+            scheme: { type: string }
+        license: { type: string }
+        releases:
+          type: array
+          items:
+            type: object
+
+    CompetencyQuestionMeta:
+      type: object
+      required: [question_id, title, category, inspired_by, description, sql_hash]
+      properties:
+        question_id: { type: string }
+        title: { type: string }
+        category: { type: string }
+        inspired_by: { type: string }
+        description: { type: string }
+        sql_hash: { type: string }
+
+    CompetencyQuestionListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CompetencyQuestionMeta" }
+
+    CompetencyQuestionRunResponse:
+      type: object
+      required: [question_id, title, sql_query, sql_hash, columns, rows, row_count, elapsed_ms, dataset_version, cutoff_date]
+      properties:
+        question_id: { type: string }
+        title: { type: string }
+        sql_query: { type: string }
+        sql_hash: { type: string }
+        columns:
+          type: array
+          items: { type: string }
+        rows:
+          type: array
+          items:
+            type: object
+        row_count: { type: integer }
+        elapsed_ms: { type: number }
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+
+    DataQualityMetricItem:
+      type: object
+      required:
+        - metric_id
+        - scope_type
+        - scope_key
+        - scope_label
+        - total_records
+        - completeness_pct
+        - valid_dian_dv_pct
+        - leading_zeros_preserved_pct
+        - exact_decimal_pct
+        - sentinel_or_null_count
+        - quarantine_count
+        - overall_quality_score
+      properties:
+        metric_id: { type: string }
+        scope_type: { type: string }
+        scope_key: { type: string }
+        scope_label: { type: string }
+        total_records: { type: integer }
+        completeness_pct: { $ref: "#/components/schemas/DecimalString" }
+        valid_dian_dv_pct: { $ref: "#/components/schemas/DecimalString" }
+        leading_zeros_preserved_pct: { $ref: "#/components/schemas/DecimalString" }
+        exact_decimal_pct: { $ref: "#/components/schemas/DecimalString" }
+        sentinel_or_null_count: { type: integer }
+        quarantine_count: { type: integer }
+        overall_quality_score: { $ref: "#/components/schemas/DecimalString" }
+
+    DataQualityResponse:
+      type: object
+      required: [dataset_version, cutoff_date, global_quality_score, total_records, total_quarantined, by_source, by_buyer, business_rules]
+      properties:
+        dataset_version: { type: string }
+        cutoff_date: { type: string }
+        global_quality_score: { $ref: "#/components/schemas/DecimalString" }
+        total_records: { type: integer }
+        total_quarantined: { type: integer }
+        by_source:
+          type: array
+          items: { $ref: "#/components/schemas/DataQualityMetricItem" }
+        by_buyer:
+          type: array
+          items: { $ref: "#/components/schemas/DataQualityMetricItem" }
+        business_rules:
+          type: array
+          items:
+            type: object
+            required: [rule_id, name, status, pass_rate_pct, description]
+            properties:
+              rule_id: { type: string }
+              name: { type: string }
+              status: { type: string }
+              pass_rate_pct: { $ref: "#/components/schemas/DecimalString" }
+              description: { type: string }
+
