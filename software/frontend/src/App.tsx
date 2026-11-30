@@ -2,30 +2,51 @@ import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "./api/client";
 import { ContractDrawer } from "./components/ContractDrawer";
 import { ContractsView } from "./components/ContractsView";
+import { DataQualityView } from "./components/DataQualityView";
 import { EntitiesGraphView } from "./components/EntitiesGraphView";
-import { OverviewView } from "./components/OverviewView";
+import { GoodProcurementView } from "./components/GoodProcurementView";
+import { MarketsView } from "./components/MarketsView";
+import { ProfileDrawer } from "./components/ProfileDrawer";
 import { RedFlagsView } from "./components/RedFlagsView";
 import { SearchRagView } from "./components/SearchRagView";
-import type { ExecutiveSummary, HealthResponse, RiskTier } from "./types/api";
+import { SpendingExplorerView } from "./components/SpendingExplorerView";
+import type {
+  ExecutiveSummary,
+  HealthResponse,
+  ProfileTarget,
+  RiskTier,
+} from "./types/api";
 
-type ActiveTab = "overview" | "contracts" | "entities" | "red-flags" | "search-rag";
+type ActiveTab =
+  | "spending"
+  | "markets"
+  | "good-procurement"
+  | "contracts"
+  | "graph"
+  | "red-flags"
+  | "data-quality"
+  | "search-rag";
 
 const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
-  { id: "overview", label: "Resumen Ejecutivo" },
-  { id: "contracts", label: "Explorador de Contratos" },
-  { id: "entities", label: "Grafo de Entidades y UT" },
-  { id: "red-flags", label: "Consola de Alertas (Ley 80/1150)" },
-  { id: "search-rag", label: "Buscador Híbrido y RAG" },
+  { id: "spending", label: "Gasto y Mapa" },
+  { id: "markets", label: "Mercados (HHI)" },
+  { id: "good-procurement", label: "Buena Contratación" },
+  { id: "contracts", label: "Contratos y OCDS" },
+  { id: "graph", label: "Grafo y Consultas" },
+  { id: "red-flags", label: "Alertas Ley 80" },
+  { id: "data-quality", label: "Calidad (PPDS)" },
+  { id: "search-rag", label: "RAG Forense" },
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("spending");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [summary, setSummary] = useState<ExecutiveSummary | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
   const [drawerContractId, setDrawerContractId] = useState<string | null>(null);
+  const [profileTarget, setProfileTarget] = useState<ProfileTarget | null>(null);
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>("");
   const [selectedSeverityFilter, setSelectedSeverityFilter] = useState<RiskTier | "">("");
   const [focusedEntityId, setFocusedEntityId] = useState<string | null>(null);
@@ -68,6 +89,16 @@ export function App() {
     [summary]
   );
 
+  const openContract = (idContrato: string) => {
+    setProfileTarget(null);
+    setDrawerContractId(idContrato);
+  };
+
+  const openProfile = (target: ProfileTarget) => {
+    setDrawerContractId(null);
+    setProfileTarget(target);
+  };
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -78,7 +109,7 @@ export function App() {
             </div>
             <div>
               <div className="brand-title">SECOP Intelligence</div>
-              <div className="brand-subtitle">Auditoría Forense · Colombia</div>
+              <div className="brand-subtitle">Modo Colombia · Auditoría Forense</div>
             </div>
           </div>
 
@@ -110,12 +141,12 @@ export function App() {
       </header>
 
       <main className="main-container">
-        {activeTab === "overview" && (
-          <OverviewView
+        {activeTab === "spending" && (
+          <SpendingExplorerView
             summary={summary}
-            loading={summaryLoading}
-            error={summaryError}
-            onSelectDepartment={(dept) => {
+            summaryLoading={summaryLoading}
+            summaryError={summaryError}
+            onFilterContractsByDepartment={(dept) => {
               setSelectedDeptFilter(dept);
               setActiveTab("contracts");
             }}
@@ -123,7 +154,16 @@ export function App() {
               setSelectedSeverityFilter(sev);
               setActiveTab("red-flags");
             }}
+            onOpenProfile={openProfile}
           />
+        )}
+
+        {activeTab === "markets" && (
+          <MarketsView onOpenProfile={openProfile} />
+        )}
+
+        {activeTab === "good-procurement" && (
+          <GoodProcurementView onOpenProfile={openProfile} />
         )}
 
         {activeTab === "contracts" && (
@@ -131,14 +171,16 @@ export function App() {
             departments={departments}
             modalities={modalities}
             initialDepartamento={selectedDeptFilter}
-            onOpenContract={(id) => setDrawerContractId(id)}
+            onOpenContract={openContract}
+            onOpenProfile={openProfile}
           />
         )}
 
-        {activeTab === "entities" && (
+        {activeTab === "graph" && (
           <EntitiesGraphView
             initialEntityId={focusedEntityId}
-            onOpenContract={(id) => setDrawerContractId(id)}
+            onOpenContract={openContract}
+            onOpenProfile={openProfile}
           />
         )}
 
@@ -146,14 +188,19 @@ export function App() {
           <RedFlagsView
             departments={departments}
             initialSeverity={selectedSeverityFilter}
-            onOpenContract={(id) => setDrawerContractId(id)}
+            onOpenContract={openContract}
+            onOpenProfile={openProfile}
           />
+        )}
+
+        {activeTab === "data-quality" && (
+          <DataQualityView onOpenProfile={openProfile} />
         )}
 
         {activeTab === "search-rag" && (
           <SearchRagView
             departments={departments}
-            onOpenContract={(id) => setDrawerContractId(id)}
+            onOpenContract={openContract}
           />
         )}
       </main>
@@ -161,7 +208,7 @@ export function App() {
       <footer className="footer">
         <div className="footer-inner">
           <span>
-            SECOP Intelligence · Arquitectura Contract-First · Finanzas exactas DECIMAL(18,2)
+            SECOP Intelligence · Modo Colombia · OCDS 1.1 · USAspending · TED · Opentender · PPDS · Finanzas exactas DECIMAL(18,2)
           </span>
           <span className="mono">
             {health
@@ -176,7 +223,19 @@ export function App() {
         onClose={() => setDrawerContractId(null)}
         onInspectEntity={(entityId) => {
           setFocusedEntityId(entityId);
-          setActiveTab("entities");
+          setActiveTab("graph");
+        }}
+        onOpenProfile={openProfile}
+      />
+
+      <ProfileDrawer
+        target={profileTarget}
+        onClose={() => setProfileTarget(null)}
+        onOpenContract={openContract}
+        onSwitchProfile={(next) => setProfileTarget(next)}
+        onInspectInGraph={(entityId) => {
+          setFocusedEntityId(entityId);
+          setActiveTab("graph");
         }}
       />
     </div>

@@ -299,3 +299,246 @@ class RagQueryResponse(BaseSchema):
     latency_ms: float
     dataset_version: str
     cutoff_date: str
+
+
+# ---------------------------------------------------------------------------
+# Modo Colombia v2 Schemas (USAspending / TED / OCDS 1.1 / Opentender / PPDS)
+# ---------------------------------------------------------------------------
+
+SpendingDimension = Literal["region", "departamento", "entidad", "sector", "modalidad"]
+
+
+class SpendingNode(BaseSchema):
+    key: str
+    label: str
+    sublabel: str = ""
+    contracts: int
+    total_value_cop: DecimalString
+    share_pct: DecimalString
+    flags_count: int
+
+
+class DepartmentMapMetric(BaseSchema):
+    codigo_departamento: str
+    departamento: str
+    region: str
+    contracts: int
+    total_value_cop: DecimalString
+    flags_count: int
+    good_procurement_score: DecimalString
+
+
+class SpendingExplorerResponse(BaseSchema):
+    dimension: str
+    total_value_cop: DecimalString
+    total_contracts: int
+    nodes: list[SpendingNode]
+    map_departments: list[DepartmentMapMetric]
+    dataset_version: str
+    cutoff_date: str
+
+
+class MarketSectorItem(BaseSchema):
+    codigo_unspsc: str
+    descripcion_unspsc: str
+    sector: str
+    total_contratos: int
+    unique_buyers: int
+    unique_suppliers: int
+    valor_total_cop: DecimalString
+    hhi_index: DecimalString
+    hhi_tier: str
+    top4_share_pct: DecimalString
+    single_bidder_pct: DecimalString
+    direct_contracting_pct: DecimalString
+    consortium_share_pct: DecimalString
+    avg_good_procurement_score: DecimalString
+    top_supplier_entity_id: str
+    top_supplier_name: str
+
+
+class MarketsAnalysisResponse(BaseSchema):
+    dataset_version: str
+    cutoff_date: str
+    avg_hhi: DecimalString
+    avg_single_bidder_pct: DecimalString
+    avg_direct_contracting_pct: DecimalString
+    sectors: list[MarketSectorItem]
+
+
+class GoodProcurementItem(BaseSchema):
+    nit_entidad_norm: str
+    nombre_entidad: str
+    codigo_divipola: str
+    departamento: str
+    municipio: str
+    total_contratos: int
+    valor_total_cop: DecimalString
+    transparency_score: DecimalString
+    integrity_score: DecimalString
+    good_procurement_score: DecimalString
+    pct_complete_fields: DecimalString
+    pct_valid_dian_dv: DecimalString
+    pct_open_competition: DecimalString
+    pct_multi_bidder: DecimalString
+    rf001_rate_pct: DecimalString
+    rf002_rate_pct: DecimalString
+    rf003_rate_pct: DecimalString
+    rf004_rate_pct: DecimalString
+    rf005_rate_pct: DecimalString
+
+
+class GoodProcurementResponse(BaseSchema):
+    dataset_version: str
+    cutoff_date: str
+    weights: dict[str, float]
+    avg_transparency_score: DecimalString
+    avg_integrity_score: DecimalString
+    avg_good_procurement_score: DecimalString
+    buyers: list[GoodProcurementItem]
+
+
+class BuyerTopSupplier(BaseSchema):
+    entity_id: str
+    canonical_name: str
+    contracts: int
+    total_value_cop: DecimalString
+
+
+class MonthlySpendPoint(BaseSchema):
+    month: str
+    contracts: int
+    total_value_cop: DecimalString
+
+
+class BuyerProfileResponse(BaseSchema):
+    nit_entidad_norm: str
+    nombre_entidad: str
+    codigo_divipola: str
+    departamento: str
+    municipio: str
+    total_contratos: int
+    valor_total_cop: DecimalString
+    valor_adiciones_cop: DecimalString
+    pct_contratacion_directa: DecimalString
+    transparency_score: DecimalString
+    integrity_score: DecimalString
+    good_procurement_score: DecimalString
+    top_suppliers: list[BuyerTopSupplier]
+    by_modality: list[ModalitySummary]
+    monthly_spend: list[MonthlySpendPoint]
+    recent_contracts: list[ContractSummary]
+    red_flags: list[RedFlagItem]
+
+
+class SupplierTopBuyer(BaseSchema):
+    nit_entidad_norm: str
+    nombre_entidad: str
+    departamento: str
+    contracts: int
+    total_value_cop: DecimalString
+
+
+class SupplierConsortiumMembership(BaseSchema):
+    id_contrato: str
+    consortium_entity_id: str
+    consortium_name: str
+    member_entity_id: str
+    member_name: str
+    porcentaje_participacion: DecimalString
+    valor_participacion_cop: DecimalString
+
+
+class SupplierProfileResponse(BaseSchema):
+    entity_id: str
+    nit_canonical: str
+    dv_valido: bool
+    canonical_name: str
+    entity_type: str
+    aliases: list[str]
+    raw_nits: list[str]
+    tiene_sancion_paco: bool
+    total_contratos: int
+    valor_total_cop: DecimalString
+    risk_score: int
+    risk_tier: str
+    total_flags: int
+    top_buyers: list[SupplierTopBuyer]
+    consortia_memberships: list[SupplierConsortiumMembership]
+    contracts: list[ContractSummary]
+    red_flags: list[RedFlagItem]
+
+
+class OcdsPublisher(BaseSchema):
+    name: str
+    scheme: str
+
+
+class OcdsReleasePackage(BaseSchema):
+    version: str = "1.1"
+    uri: str
+    publishedDate: str
+    publisher: OcdsPublisher
+    license: str
+    releases: list[dict[str, object]]
+
+
+class CompetencyQuestionMeta(BaseSchema):
+    question_id: str
+    title: str
+    category: str
+    inspired_by: str
+    description: str
+    sql_hash: str
+
+
+class CompetencyQuestionListResponse(BaseSchema):
+    items: list[CompetencyQuestionMeta]
+
+
+class CompetencyQuestionRunResponse(BaseSchema):
+    question_id: str
+    title: str
+    sql_query: str
+    sql_hash: str
+    columns: list[str]
+    rows: list[dict[str, object]]
+    row_count: int
+    elapsed_ms: float
+    dataset_version: str
+    cutoff_date: str
+
+
+class DataQualityMetricItem(BaseSchema):
+    metric_id: str
+    scope_type: str
+    scope_key: str
+    scope_label: str
+    total_records: int
+    completeness_pct: DecimalString
+    valid_dian_dv_pct: DecimalString
+    leading_zeros_preserved_pct: DecimalString
+    exact_decimal_pct: DecimalString
+    sentinel_or_null_count: int
+    quarantine_count: int
+    overall_quality_score: DecimalString
+
+
+class DataQualityRuleItem(BaseSchema):
+    rule_id: str
+    name: str
+    status: str
+    pass_rate_pct: DecimalString
+    description: str
+
+
+class DataQualityResponse(BaseSchema):
+    dataset_version: str
+    cutoff_date: str
+    global_quality_score: DecimalString
+    total_records: int
+    total_quarantined: int
+    by_source: list[DataQualityMetricItem]
+    by_buyer: list[DataQualityMetricItem]
+    business_rules: list[DataQualityRuleItem]
+

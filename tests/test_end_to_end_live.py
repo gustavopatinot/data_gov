@@ -93,3 +93,69 @@ def test_full_three_track_end_to_end_integration(tmp_path: Path) -> None:
     assert r_ref["grounded"] is False
     assert r_ref["citations"] == []
     assert r_ref["refusal_reason"]
+
+    # --- Modo Colombia v2 E2E checks (USAspending + TED + OCDS + PPDS + Opentender) ---
+    assert ds_result["table_counts"]["gold_market_concentration"] == 6
+    assert ds_result["table_counts"]["gold_procurement_scores"] == 10
+    assert ds_result["table_counts"]["gold_data_quality_metrics"] == 14
+
+    explorer = client.get("/api/v1/spending/explorer?dimension=sector")
+    assert explorer.status_code == 200
+    exp_json = explorer.json()
+    assert exp_json["total_contracts"] == 220
+    assert len(exp_json["nodes"]) == 6
+    assert any(d["codigo_departamento"] == "05" for d in exp_json["map_departments"])
+
+    markets = client.get("/api/v1/markets")
+    assert markets.status_code == 200
+    mk = markets.json()
+    assert len(mk["sectors"]) == 6
+    assert any(s["codigo_unspsc"] == "01010100" for s in mk["sectors"])
+
+    gp_base = client.get("/api/v1/scores/good-procurement")
+    gp_strict = client.get("/api/v1/scores/good-procurement?w_transparency=20&w_integrity=80&w_rf004=5.0")
+    assert gp_base.status_code == 200 and gp_strict.status_code == 200
+    assert len(gp_base.json()["buyers"]) == 10
+    assert gp_base.json()["avg_good_procurement_score"] != gp_strict.json()["avg_good_procurement_score"]
+
+    buyer_nit = gp_base.json()["buyers"][0]["nit_entidad_norm"]
+    buyer_prof = client.get(f"/api/v1/buyers/{buyer_nit}")
+    assert buyer_prof.status_code == 200
+    assert buyer_prof.json()["nit_entidad_norm"] == buyer_nit
+    assert len(buyer_prof.json()["top_suppliers"]) >= 1
+
+    sup_prof = client.get("/api/v1/suppliers/ENT-901700222")
+    assert sup_prof.status_code == 200
+    assert sup_prof.json()["tiene_sancion_paco"] is True
+    assert len(sup_prof.json()["consortia_memberships"]) == 3
+
+    ocds = client.get("/api/v1/contracts/CO1.PCCNTR.2026.00213/ocds")
+    assert ocds.status_code == 200
+    ocds_pkg = ocds.json()
+    assert ocds_pkg["version"] == "1.1"
+    rel = ocds_pkg["releases"][0]
+    assert set(["planning", "tender", "awards", "contracts", "implementation", "parties"]).issubset(rel.keys())
+
+    csv_export = client.get("/api/v1/export/contracts?format=csv&departamento=Antioquia")
+    assert csv_export.status_code == 200
+    assert "text/csv" in csv_export.headers["content-type"]
+    assert "lineage_hash" in csv_export.text.splitlines()[0]
+
+    cq_list = client.get("/api/v1/competency-questions")
+    assert cq_list.status_code == 200
+    assert len(cq_list.json()["items"]) == 6
+    cq_run = client.post("/api/v1/competency-questions/CQ-02/run")
+    assert cq_run.status_code == 200
+    assert cq_run.json()["row_count"] >= 1
+    assert len(cq_run.json()["sql_hash"]) == 64
+
+    dq = client.get("/api/v1/data-quality")
+    assert dq.status_code == 200
+    dq_json = dq.json()
+    assert dq_json["total_records"] == 220
+    assert len(dq_json["by_source"]) == 3
+    assert len(dq_json["business_rules"]) == 5
+
+    # Verify expanded TED Open Data Contract Graph node types
+    graph_nodes = {n["node_type"] for n in g["nodes"]}
+    assert "PACO_SANCTION" in graph_nodes or "UNSPSC_SECTOR" in graph_nodes
