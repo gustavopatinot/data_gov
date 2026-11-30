@@ -19,6 +19,7 @@ software/frontend/.vite/
 data_engineering/dbt_project/target/
 data_engineering/dbt_project/dbt_packages/
 data_engineering/dbt_project/logs/
+data_engineering/dbt_project/.user.yml
 
 # Rule 3: ZERO raw data or heavy databases in Git
 data/
