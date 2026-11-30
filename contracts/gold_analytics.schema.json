@@ -161,6 +161,77 @@
         "dataset_version": "VARCHAR",
         "cutoff_date": "DATE"
       }
+    },
+    "gold_market_concentration": {
+      "owner": "data_science",
+      "primary_key": ["codigo_unspsc"],
+      "columns": {
+        "codigo_unspsc": "VARCHAR",
+        "descripcion_unspsc": "VARCHAR",
+        "sector": "VARCHAR",
+        "total_contratos": "INTEGER",
+        "unique_buyers": "INTEGER",
+        "unique_suppliers": "INTEGER",
+        "valor_total_cop": "DECIMAL(18,2)",
+        "hhi_index": "DECIMAL(10,2)",
+        "hhi_tier": "VARCHAR",
+        "top4_share_pct": "DECIMAL(6,2)",
+        "single_bidder_pct": "DECIMAL(6,2)",
+        "direct_contracting_pct": "DECIMAL(6,2)",
+        "consortium_share_pct": "DECIMAL(6,2)",
+        "avg_good_procurement_score": "DECIMAL(6,2)",
+        "top_supplier_entity_id": "VARCHAR",
+        "top_supplier_name": "VARCHAR",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE"
+      }
+    },
+    "gold_procurement_scores": {
+      "owner": "data_science",
+      "primary_key": ["nit_entidad_norm"],
+      "columns": {
+        "nit_entidad_norm": "VARCHAR",
+        "nombre_entidad": "VARCHAR",
+        "codigo_divipola": "VARCHAR",
+        "departamento": "VARCHAR",
+        "municipio": "VARCHAR",
+        "total_contratos": "INTEGER",
+        "valor_total_cop": "DECIMAL(18,2)",
+        "transparency_score": "DECIMAL(6,2)",
+        "integrity_score": "DECIMAL(6,2)",
+        "good_procurement_score": "DECIMAL(6,2)",
+        "pct_complete_fields": "DECIMAL(6,2)",
+        "pct_valid_dian_dv": "DECIMAL(6,2)",
+        "pct_open_competition": "DECIMAL(6,2)",
+        "pct_multi_bidder": "DECIMAL(6,2)",
+        "rf001_rate_pct": "DECIMAL(6,2)",
+        "rf002_rate_pct": "DECIMAL(6,2)",
+        "rf003_rate_pct": "DECIMAL(6,2)",
+        "rf004_rate_pct": "DECIMAL(6,2)",
+        "rf005_rate_pct": "DECIMAL(6,2)",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE"
+      }
+    },
+    "gold_data_quality_metrics": {
+      "owner": "data_science",
+      "primary_key": ["metric_id"],
+      "columns": {
+        "metric_id": "VARCHAR",
+        "scope_type": "VARCHAR",
+        "scope_key": "VARCHAR",
+        "scope_label": "VARCHAR",
+        "total_records": "INTEGER",
+        "completeness_pct": "DECIMAL(6,2)",
+        "valid_dian_dv_pct": "DECIMAL(6,2)",
+        "leading_zeros_preserved_pct": "DECIMAL(6,2)",
+        "exact_decimal_pct": "DECIMAL(6,2)",
+        "sentinel_or_null_count": "INTEGER",
+        "quarantine_count": "INTEGER",
+        "overall_quality_score": "DECIMAL(6,2)",
+        "dataset_version": "VARCHAR",
+        "cutoff_date": "DATE"
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../api/client";
-import type { ContractListResponse, RiskTier } from "../types/api";
+import type { ContractListResponse, ProfileTarget, RiskTier } from "../types/api";
 import { formatExactCop, shortHash } from "../utils/format";
 import { SeverityBadge } from "./SeverityBadge";
 
@@ -9,6 +9,7 @@ interface ContractsViewProps {
   modalities: string[];
   initialDepartamento?: string;
   onOpenContract: (idContrato: string) => void;
+  onOpenProfile?: (target: ProfileTarget) => void;
 }
 
 const PAGE_SIZE = 20;
@@ -18,6 +19,7 @@ export function ContractsView({
   modalities,
   initialDepartamento = "",
   onOpenContract,
+  onOpenProfile,
 }: ContractsViewProps) {
   const [departamento, setDepartamento] = useState(initialDepartamento);
   const [modalidad, setModalidad] = useState("");
@@ -89,13 +91,54 @@ export function ContractsView({
     <div>
       <div className="page-header">
         <div>
-          <h1>Explorador Forense de Contratos</h1>
+          <h1>Explorador de Contratos y Centro de Descargas OCDS 1.1</h1>
           <p className="page-subtitle">
-            Consulta directa sobre <code className="mono">gold_contracts</code> con preservación de ceros a la izquierda (DIVIPOLA/UNSPSC) y montos exactos DECIMAL(18,2).
+            Consulta directa sobre <code className="mono">gold_contracts</code> con preservación de ceros a la izquierda (DIVIPOLA/UNSPSC), perfiles 360° y exportación trazable.
           </p>
         </div>
-        <div className="mono" style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
-          {total.toLocaleString("es-CO")} contrato(s) encontrados
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <span className="mono" style={{ fontSize: 12, color: "var(--ink-secondary)", marginRight: 4 }}>
+            {total.toLocaleString("es-CO")} contrato(s)
+          </span>
+          <a
+            id="download-contracts-csv-btn"
+            className="btn"
+            href={apiClient.getExportContractsUrl({
+              format: "csv",
+              departamento: departamento || undefined,
+              modalidad: modalidad || undefined,
+              risk_tier: riskTier || undefined,
+            })}
+            download
+          >
+            ↓ CSV
+          </a>
+          <a
+            id="download-contracts-json-btn"
+            className="btn"
+            href={apiClient.getExportContractsUrl({
+              format: "json",
+              departamento: departamento || undefined,
+              modalidad: modalidad || undefined,
+              risk_tier: riskTier || undefined,
+            })}
+            download
+          >
+            ↓ JSON
+          </a>
+          <a
+            id="download-contracts-ocds-btn"
+            className="btn btn-primary"
+            href={apiClient.getOcdsPackageUrl({
+              departamento: departamento || undefined,
+              modalidad: modalidad || undefined,
+              limit: 50,
+            })}
+            target="_blank"
+            rel="noreferrer"
+          >
+            ↓ OCDS 1.1
+          </a>
         </div>
       </div>
 
@@ -220,14 +263,42 @@ export function ContractsView({
                       </div>
                     </td>
                     <td>
-                      <div className="cell-primary">{c.nombre_entidad}</div>
+                      {onOpenProfile ? (
+                        <button
+                          type="button"
+                          className="link-id"
+                          style={{ fontFamily: "var(--font-sans)", fontSize: 13 }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenProfile({ type: "buyer", id: c.nit_entidad_norm });
+                          }}
+                        >
+                          {c.nombre_entidad}
+                        </button>
+                      ) : (
+                        <div className="cell-primary">{c.nombre_entidad}</div>
+                      )}
                       <div className="cell-secondary mono">
                         {c.municipio}, {c.departamento} · DIVIPOLA {c.codigo_divipola}
                       </div>
                     </td>
                     <td>
                       <div className="cell-primary" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <span>{c.nombre_contratista}</span>
+                        {onOpenProfile ? (
+                          <button
+                            type="button"
+                            className="link-id"
+                            style={{ fontFamily: "var(--font-sans)", fontSize: 13 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenProfile({ type: "supplier", id: c.nit_contratista_norm });
+                            }}
+                          >
+                            {c.nombre_contratista}
+                          </button>
+                        ) : (
+                          <span>{c.nombre_contratista}</span>
+                        )}
                         {c.es_consorcio_ut && <span className="badge badge-teal">UT</span>}
                       </div>
                       <div className="cell-secondary mono">NIT {c.nit_contratista_norm}</div>

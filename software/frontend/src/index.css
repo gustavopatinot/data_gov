@@ -1031,3 +1031,283 @@ p {
     grid-template-columns: 1fr;
   }
 }
+
+/* -------------------------------------------------------------------------
+ * Modo Colombia v2 Styles (Treemap, Colombia SVG Map, Sliders, OCDS, PPDS)
+ * ------------------------------------------------------------------------- */
+
+.nav-tab {
+  padding: 17px 10px 15px;
+  font-size: 12.5px;
+}
+
+.treemap-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.treemap-tile {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  color: #ffffff;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 92px;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.treemap-tile:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.treemap-tile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.treemap-tile-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.treemap-tile-share {
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.18);
+  padding: 1px 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.treemap-tile-value {
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.treemap-tile-meta {
+  font-size: 11px;
+  opacity: 0.86;
+  margin-top: 2px;
+}
+
+/* Interactive Colombia SVG Choropleth */
+.map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map-svg-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.colombia-svg {
+  width: 100%;
+  max-height: 360px;
+  display: block;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.map-dept-shape path {
+  transition: fill 140ms ease, stroke-width 140ms ease;
+}
+
+.map-tooltip-box {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  min-height: 58px;
+}
+
+.map-legend-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.map-swatch {
+  width: 16px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+  border: 1px solid rgba(17, 24, 39, 0.12);
+}
+
+.map-dept-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Interactive Sliders (Good Procurement Score) */
+.sliders-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.slider-card {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slider-card input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent-teal);
+  cursor: pointer;
+}
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.slider-caption {
+  font-size: 11px;
+  color: var(--ink-tertiary);
+}
+
+/* 5-Stage TED / OCDS 1.1 Timeline */
+.ocds-timeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ocds-step {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-top: 3px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ocds-step.active {
+  border-top-color: var(--accent-teal);
+}
+
+.ocds-step-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-secondary);
+}
+
+.ocds-step-val {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.ocds-step-meta {
+  font-size: 10.5px;
+  color: var(--ink-tertiary);
+}
+
+/* PPDS Data Quality Rules */
+.dq-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.dq-rule-card {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-paper);
+  padding: 12px 14px;
+}
+
+/* Monthly Spend Mini Bar Chart (Buyer 360) */
+.monthly-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 110px;
+  padding: 10px 12px 6px;
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+
+.monthly-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1 0 54px;
+  height: 100%;
+}
+
+.monthly-bar-track {
+  flex: 1;
+  width: 24px;
+  display: flex;
+  align-items: flex-end;
+  background-color: var(--bg-muted);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.monthly-bar-fill {
+  width: 100%;
+  background-color: var(--accent-teal);
+  border-radius: 2px 2px 0 0;
+}
+
+/* Auditable SQL & OCDS JSON Code Block */
+.code-block {
+  margin: 0;
+  padding: 12px 14px;
+  background-color: #161e2e;
+  color: #e5e7eb;
+  border-radius: var(--radius-sm);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow: auto;
+  max-height: 320px;
+  white-space: pre;
+}
+
+a.btn {
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .sliders-grid {
+    grid-template-columns: 1fr;
+  }
+  .ocds-timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+

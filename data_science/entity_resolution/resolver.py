@@ -327,10 +327,15 @@ def run_entity_resolution(
             nit_entidad_raw,
             nit_entidad_norm,
             nombre_entidad,
+            codigo_divipola,
+            departamento,
+            municipio,
             nit_contratista_raw,
             nit_contratista_norm,
             nombre_contratista,
             es_consorcio_ut,
+            codigo_unspsc,
+            sector,
             valor_total,
             tiene_sancion_paco
         FROM {gold_contracts_tbl}
@@ -369,6 +374,9 @@ def run_entity_resolution(
 
     # Step 1: Aggregate Buyers, Suppliers, and Consortia from gold_contracts
     contract_edges_acc: dict[tuple[str, str], dict[str, Any]] = {}
+    executed_in_edges_acc: dict[tuple[str, str], dict[str, Any]] = {}
+    in_sector_edges_acc: dict[tuple[str, str], dict[str, Any]] = {}
+    sample_contract_by_entity: dict[str, str] = {}
 
     for row in contract_rows:
         (
@@ -378,15 +386,25 @@ def run_entity_resolution(
             nit_ent_raw,
             nit_ent_norm,
             nombre_entidad,
+            codigo_divipola,
+            departamento,
+            municipio,
             nit_con_raw,
             nit_con_norm,
             nombre_contratista,
             es_consorcio_ut,
+            codigo_unspsc,
+            sector,
             valor_total_raw,
             tiene_sancion_raw,
         ) = row
 
         id_contrato_s = str(id_contrato)
+        codigo_divipola_s = str(codigo_divipola)
+        departamento_s = str(departamento)
+        municipio_s = str(municipio)
+        codigo_unspsc_s = str(codigo_unspsc)
+        sector_s = str(sector)
         valor_total = to_decimal(valor_total_raw, CENT)
         buyer_nit = normalize_nit(str(nit_ent_raw or nit_ent_norm))
         supplier_nit = normalize_nit(str(nit_con_raw or nit_con_norm))
@@ -400,6 +418,7 @@ def run_entity_resolution(
         buyer_cluster.valor_total_cop = (buyer_cluster.valor_total_cop + valor_total).quantize(
             CENT, rounding=ROUND_HALF_UP
         )
+        sample_contract_by_entity.setdefault(buyer_cluster.entity_id, id_contrato_s)
 
         # Supplier / Consortium cluster
         sup_cluster = _get_or_create_cluster(supplier_nit, supplier_type)
@@ -411,6 +430,7 @@ def run_entity_resolution(
         )
         if bool(tiene_sancion_raw) or supplier_nit in sanctioned_nits:
             sup_cluster.tiene_sancion_paco = True
+        sample_contract_by_entity.setdefault(sup_cluster.entity_id, id_contrato_s)
 
         # Deduplicated observations for Splink probabilistic linkage verification
         name_norm = normalize_entity_name(str(nombre_contratista))
@@ -448,10 +468,41 @@ def run_entity_resolution(
             contract_edges_acc[edge_key]["total_valor_cop"] + valor_total
         ).quantize(CENT, rounding=ROUND_HALF_UP)
 
+        # Accumulate EXECUTED_IN edge: BUY-<nit> -> MUN-<divipola>
+        mun_target_id = f"MUN-{codigo_divipola_s}"
+        exec_key = (buyer_cluster.entity_id, mun_target_id)
+        if exec_key not in executed_in_edges_acc:
+            executed_in_edges_acc[exec_key] = {
+                "target_label": f"{municipio_s} ({departamento_s})",
+                "weight_count": 0,
+                "total_valor_cop": ZERO_COP,
+                "sample_contract_id": id_contrato_s,
+            }
+        executed_in_edges_acc[exec_key]["weight_count"] += 1
+        executed_in_edges_acc[exec_key]["total_valor_cop"] = (
+            executed_in_edges_acc[exec_key]["total_valor_cop"] + valor_total
+        ).quantize(CENT, rounding=ROUND_HALF_UP)
+
+        # Accumulate IN_SECTOR edge: ENT-<nit> -> UNSPSC-<codigo_unspsc>
+        unspsc_target_id = f"UNSPSC-{codigo_unspsc_s}"
+        sec_key = (sup_cluster.entity_id, unspsc_target_id)
+        if sec_key not in in_sector_edges_acc:
+            in_sector_edges_acc[sec_key] = {
+                "target_label": f"{sector_s} ({codigo_unspsc_s})",
+                "weight_count": 0,
+                "total_valor_cop": ZERO_COP,
+                "sample_contract_id": id_contrato_s,
+            }
+        in_sector_edges_acc[sec_key]["weight_count"] += 1
+        in_sector_edges_acc[sec_key]["total_valor_cop"] = (
+            in_sector_edges_acc[sec_key]["total_valor_cop"] + valor_total
+        ).quantize(CENT, rounding=ROUND_HALF_UP)
+
     # Step 2: Disaggregate UT / Consorcio memberships and propagate PACO sanctions
     ut_membership_records: list[dict[str, Any]] = []
     member_edges_acc: dict[tuple[str, str], dict[str, Any]] = {}
     consortium_to_member_nits: dict[str, set[str]] = defaultdict(set)
+    ut_member_val_by_entity: dict[str, Decimal] = defaultdict(lambda: ZERO_COP)
 
     for id_contrato_s, cinfo in sorted(contract_lookup.items()):
         if not cinfo["es_consorcio_ut"]:
@@ -508,6 +559,10 @@ def run_entity_resolution(
             member_edges_acc[medge_key]["weight_count"] += 1
             member_edges_acc[medge_key]["total_valor_cop"] = (
                 member_edges_acc[medge_key]["total_valor_cop"] + valor_participacion
+            ).quantize(CENT, rounding=ROUND_HALF_UP)
+            sample_contract_by_entity.setdefault(member_cluster.entity_id, id_contrato_s)
+            ut_member_val_by_entity[member_cluster.entity_id] = (
+                ut_member_val_by_entity[member_cluster.entity_id] + valor_participacion
             ).quantize(CENT, rounding=ROUND_HALF_UP)
 
         # Propagate PACO sanction from any disaggregated member to the consortium
@@ -621,6 +676,70 @@ def run_entity_resolution(
                 int(acc["weight_count"]),
                 acc["total_valor_cop"],
                 acc["sample_contract_id"],
+            )
+        )
+
+    # TED Open Data Service Contract Graph edges: EXECUTED_IN, IN_SECTOR, HAS_SANCTION
+    for (src_id, tgt_id), acc in sorted(executed_in_edges_acc.items()):
+        edge_id = f"EDGE-{sha256_hex(src_id, 'EXECUTED_IN', tgt_id)[:16].upper()}"
+        final_edge_rows.append(
+            (
+                edge_id,
+                src_id,
+                canonical_name_by_id[src_id],
+                "BUYER",
+                tgt_id,
+                acc["target_label"],
+                "MUNICIPALITY",
+                "EXECUTED_IN",
+                int(acc["weight_count"]),
+                acc["total_valor_cop"],
+                acc["sample_contract_id"],
+            )
+        )
+
+    for (src_id, tgt_id), acc in sorted(in_sector_edges_acc.items()):
+        edge_id = f"EDGE-{sha256_hex(src_id, 'IN_SECTOR', tgt_id)[:16].upper()}"
+        final_edge_rows.append(
+            (
+                edge_id,
+                src_id,
+                canonical_name_by_id[src_id],
+                clusters[src_id].entity_type,
+                tgt_id,
+                acc["target_label"],
+                "UNSPSC_SECTOR",
+                "IN_SECTOR",
+                int(acc["weight_count"]),
+                acc["total_valor_cop"],
+                acc["sample_contract_id"],
+            )
+        )
+
+    for entity_id in sorted(clusters.keys()):
+        cl_obj = clusters[entity_id]
+        if not cl_obj.tiene_sancion_paco or cl_obj.entity_type not in ("SUPPLIER", "CONSORTIUM_UT"):
+            continue
+        tgt_id = f"PACO-{cl_obj.nit_canonical}"
+        edge_id = f"EDGE-{sha256_hex(entity_id, 'HAS_SANCTION', tgt_id)[:16].upper()}"
+        sanction_valor = (
+            cl_obj.valor_total_cop
+            if cl_obj.total_contratos > 0
+            else ut_member_val_by_entity.get(entity_id, ZERO_COP)
+        )
+        final_edge_rows.append(
+            (
+                edge_id,
+                entity_id,
+                canonical_name_by_id[entity_id],
+                cl_obj.entity_type,
+                tgt_id,
+                "Sanción Vigente PACO/SIRI",
+                "PACO_SANCTION",
+                "HAS_SANCTION",
+                max(1, int(cl_obj.total_contratos)),
+                sanction_valor,
+                sample_contract_by_entity.get(entity_id, tgt_id),
             )
         )
 

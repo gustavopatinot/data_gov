@@ -1,34 +1,43 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../api/client";
-import type { ContractDetail } from "../types/api";
-import { formatExactCop, shortHash } from "../utils/format";
+import type { ContractDetail, OcdsReleasePackage, ProfileTarget } from "../types/api";
+import { formatCompactCop, formatExactCop, shortHash } from "../utils/format";
 import { SeverityBadge } from "./SeverityBadge";
 
 interface ContractDrawerProps {
   contractId: string | null;
   onClose: () => void;
   onInspectEntity?: (entityId: string) => void;
+  onOpenProfile?: (target: ProfileTarget) => void;
 }
 
 export function ContractDrawer({
   contractId,
   onClose,
   onInspectEntity,
+  onOpenProfile,
 }: ContractDrawerProps) {
   const [detail, setDetail] = useState<ContractDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedHash, setCopiedHash] = useState(false);
+  const [ocdsPkg, setOcdsPkg] = useState<OcdsReleasePackage | null>(null);
+  const [ocdsOpen, setOcdsOpen] = useState(false);
+  const [ocdsLoading, setOcdsLoading] = useState(false);
 
   useEffect(() => {
     if (!contractId) {
       setDetail(null);
+      setOcdsPkg(null);
+      setOcdsOpen(false);
       return;
     }
     let active = true;
     setLoading(true);
     setError(null);
     setCopiedHash(false);
+    setOcdsPkg(null);
+    setOcdsOpen(false);
 
     apiClient
       .getContractDetail(contractId)
@@ -65,6 +74,43 @@ export function ContractDrawer({
     void navigator.clipboard?.writeText(detail.lineage_hash);
     setCopiedHash(true);
     window.setTimeout(() => setCopiedHash(false), 1800);
+  };
+
+  const toggleOcdsInspector = async () => {
+    if (!detail) return;
+    if (ocdsOpen) {
+      setOcdsOpen(false);
+      return;
+    }
+    setOcdsOpen(true);
+    if (!ocdsPkg) {
+      setOcdsLoading(true);
+      try {
+        const pkg = await apiClient.getContractOcds(detail.id_contrato);
+        setOcdsPkg(pkg);
+      } catch {
+        // handled silently via fallback message
+      } finally {
+        setOcdsLoading(false);
+      }
+    }
+  };
+
+  const downloadOcdsJson = () => {
+    if (!detail) return;
+    if (ocdsPkg) {
+      const blob = new Blob([JSON.stringify(ocdsPkg, null, 2)], {
+        type: "application/json;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${detail.id_contrato}.ocds.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } else {
+      window.open(apiClient.getContractOcdsUrl(detail.id_contrato), "_blank", "noreferrer");
+    }
   };
 
   return (
@@ -116,6 +162,57 @@ export function ContractDrawer({
 
           {!loading && detail && (
             <>
+              {/* 5-Stage TED / OCDS 1.1 Lifecycle Timeline */}
+              <section className="detail-section">
+                <div className="section-label">Ciclo Contractual de 5 Etapas (TED / OCDS 1.1)</div>
+                <div className="ocds-timeline">
+                  {[
+                    {
+                      stage: "1. Planeación",
+                      sub: formatCompactCop(detail.presupuesto_oficial),
+                      meta: "Presupuesto oficial",
+                      active: true,
+                    },
+                    {
+                      stage: "2. Licitación",
+                      sub: detail.fecha_publicacion || "—",
+                      meta: `${detail.numero_oferentes} ofer. · ${detail.dias_publicacion}d`,
+                      active: true,
+                    },
+                    {
+                      stage: "3. Adjudicación",
+                      sub: formatCompactCop(detail.valor_contrato),
+                      meta: detail.fecha_firma || "—",
+                      active: true,
+                    },
+                    {
+                      stage: "4. Contrato",
+                      sub: formatCompactCop(detail.valor_total),
+                      meta:
+                        detail.valor_adiciones !== "0.00"
+                          ? `+${detail.ratio_adiciones_pct}% adic.`
+                          : "Sin adiciones",
+                      active: true,
+                    },
+                    {
+                      stage: "5. Ejecución",
+                      sub: formatCompactCop(detail.valor_pagado),
+                      meta: detail.estado_contrato,
+                      active: detail.valor_pagado !== "0.00",
+                    },
+                  ].map((step) => (
+                    <div
+                      key={step.stage}
+                      className={`ocds-step ${step.active ? "active" : ""}`}
+                    >
+                      <div className="ocds-step-title">{step.stage}</div>
+                      <div className="ocds-step-val mono">{step.sub}</div>
+                      <div className="ocds-step-meta">{step.meta}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
               <section className="detail-section">
                 <div className="section-label">Objeto y Partes Contratantes</div>
                 <p style={{ fontSize: 13.5, lineHeight: 1.55, marginBottom: 14 }}>
@@ -124,14 +221,42 @@ export function ContractDrawer({
                 <div className="kv-grid">
                   <div className="kv-item">
                     <span className="kv-key">Entidad Estatal</span>
-                    <span className="kv-val">{detail.nombre_entidad}</span>
+                    {onOpenProfile ? (
+                      <button
+                        type="button"
+                        className="link-id"
+                        style={{ fontFamily: "var(--font-sans)", fontSize: 13 }}
+                        onClick={() => {
+                          onClose();
+                          onOpenProfile({ type: "buyer", id: detail.nit_entidad_norm });
+                        }}
+                      >
+                        {detail.nombre_entidad} ↗
+                      </button>
+                    ) : (
+                      <span className="kv-val">{detail.nombre_entidad}</span>
+                    )}
                     <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-secondary)" }}>
                       NIT {detail.nit_entidad_norm} · DIVIPOLA {detail.codigo_divipola}
                     </span>
                   </div>
                   <div className="kv-item">
                     <span className="kv-key">Contratista Adjudicatario</span>
-                    <span className="kv-val">{detail.nombre_contratista}</span>
+                    {onOpenProfile ? (
+                      <button
+                        type="button"
+                        className="link-id"
+                        style={{ fontFamily: "var(--font-sans)", fontSize: 13 }}
+                        onClick={() => {
+                          onClose();
+                          onOpenProfile({ type: "supplier", id: detail.nit_contratista_norm });
+                        }}
+                      >
+                        {detail.nombre_contratista} ↗
+                      </button>
+                    ) : (
+                      <span className="kv-val">{detail.nombre_contratista}</span>
+                    )}
                     <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-secondary)" }}>
                       NIT {detail.nit_contratista_norm}
                     </span>
@@ -330,6 +455,48 @@ export function ContractDrawer({
                     </button>
                   </div>
                 </div>
+              </section>
+
+              {/* OCDS 1.1 Release Package Inspector & Downloader */}
+              <section className="detail-section">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <div className="section-label" style={{ marginBottom: 0 }}>
+                    Estándar Abierto OCDS 1.1 Release Package
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ height: 28, fontSize: 12 }}
+                      onClick={() => void toggleOcdsInspector()}
+                    >
+                      {ocdsOpen ? "Ocultar JSON OCDS 1.1" : "Inspeccionar JSON OCDS 1.1"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ height: 28, fontSize: 12 }}
+                      onClick={downloadOcdsJson}
+                    >
+                      ↓ Descargar OCDS 1.1
+                    </button>
+                  </div>
+                </div>
+                {ocdsOpen && (
+                  <div style={{ marginTop: 10 }}>
+                    {ocdsLoading ? (
+                      <div className="state-banner">Construyendo paquete OCDS 1.1...</div>
+                    ) : ocdsPkg ? (
+                      <pre className="code-block mono">
+                        {JSON.stringify(ocdsPkg, null, 2)}
+                      </pre>
+                    ) : (
+                      <div className="panel-meta">
+                        No fue posible cargar la vista previa OCDS 1.1.
+                      </div>
+                    )}
+                  </div>
+                )}
               </section>
             </>
           )}

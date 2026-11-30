@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../api/client";
-import type { RedFlagListResponse, RiskTier } from "../types/api";
+import type { ProfileTarget, RedFlagListResponse, RiskTier } from "../types/api";
 import { formatExactCop, shortHash } from "../utils/format";
 import { SeverityBadge } from "./SeverityBadge";
 
@@ -8,6 +8,7 @@ interface RedFlagsViewProps {
   departments: string[];
   initialSeverity?: RiskTier | "";
   onOpenContract: (idContrato: string) => void;
+  onOpenProfile?: (target: ProfileTarget) => void;
 }
 
 const RULE_FILTERS = [
@@ -23,6 +24,7 @@ export function RedFlagsView({
   departments,
   initialSeverity = "",
   onOpenContract,
+  onOpenProfile,
 }: RedFlagsViewProps) {
   const [ruleId, setRuleId] = useState("");
   const [severity, setSeverity] = useState<RiskTier | "">(initialSeverity);
@@ -186,7 +188,24 @@ export function RedFlagsView({
                         {flag.nombre_entidad || "—"}
                       </div>
                       <div className="cell-secondary">
-                        {flag.nombre_contratista || "—"}
+                        {onOpenProfile && flag.entity_id_contratista ? (
+                          <button
+                            type="button"
+                            className="link-id"
+                            style={{ fontFamily: "var(--font-sans)", fontSize: 11.5 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenProfile({
+                                type: "supplier",
+                                id: flag.entity_id_contratista ?? "",
+                              });
+                            }}
+                          >
+                            {flag.nombre_contratista || flag.entity_id_contratista}
+                          </button>
+                        ) : (
+                          flag.nombre_contratista || "—"
+                        )}
                         {flag.departamento ? ` · ${flag.departamento}` : ""}
                       </div>
                     </td>

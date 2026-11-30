@@ -103,6 +103,71 @@ GOLD_ARROW_SCHEMAS: dict[str, pa.Schema] = {
             pa.field("cutoff_date", pa.date32(), nullable=False),
         ]
     ),
+    "gold_market_concentration": pa.schema(
+        [
+            pa.field("codigo_unspsc", pa.string(), nullable=False),
+            pa.field("descripcion_unspsc", pa.string(), nullable=False),
+            pa.field("sector", pa.string(), nullable=False),
+            pa.field("total_contratos", pa.int32(), nullable=False),
+            pa.field("unique_buyers", pa.int32(), nullable=False),
+            pa.field("unique_suppliers", pa.int32(), nullable=False),
+            pa.field("valor_total_cop", pa.decimal128(18, 2), nullable=False),
+            pa.field("hhi_index", pa.decimal128(10, 2), nullable=False),
+            pa.field("hhi_tier", pa.string(), nullable=False),
+            pa.field("top4_share_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("single_bidder_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("direct_contracting_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("consortium_share_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("avg_good_procurement_score", pa.decimal128(6, 2), nullable=False),
+            pa.field("top_supplier_entity_id", pa.string(), nullable=False),
+            pa.field("top_supplier_name", pa.string(), nullable=False),
+            pa.field("dataset_version", pa.string(), nullable=False),
+            pa.field("cutoff_date", pa.date32(), nullable=False),
+        ]
+    ),
+    "gold_procurement_scores": pa.schema(
+        [
+            pa.field("nit_entidad_norm", pa.string(), nullable=False),
+            pa.field("nombre_entidad", pa.string(), nullable=False),
+            pa.field("codigo_divipola", pa.string(), nullable=False),
+            pa.field("departamento", pa.string(), nullable=False),
+            pa.field("municipio", pa.string(), nullable=False),
+            pa.field("total_contratos", pa.int32(), nullable=False),
+            pa.field("valor_total_cop", pa.decimal128(18, 2), nullable=False),
+            pa.field("transparency_score", pa.decimal128(6, 2), nullable=False),
+            pa.field("integrity_score", pa.decimal128(6, 2), nullable=False),
+            pa.field("good_procurement_score", pa.decimal128(6, 2), nullable=False),
+            pa.field("pct_complete_fields", pa.decimal128(6, 2), nullable=False),
+            pa.field("pct_valid_dian_dv", pa.decimal128(6, 2), nullable=False),
+            pa.field("pct_open_competition", pa.decimal128(6, 2), nullable=False),
+            pa.field("pct_multi_bidder", pa.decimal128(6, 2), nullable=False),
+            pa.field("rf001_rate_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("rf002_rate_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("rf003_rate_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("rf004_rate_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("rf005_rate_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("dataset_version", pa.string(), nullable=False),
+            pa.field("cutoff_date", pa.date32(), nullable=False),
+        ]
+    ),
+    "gold_data_quality_metrics": pa.schema(
+        [
+            pa.field("metric_id", pa.string(), nullable=False),
+            pa.field("scope_type", pa.string(), nullable=False),
+            pa.field("scope_key", pa.string(), nullable=False),
+            pa.field("scope_label", pa.string(), nullable=False),
+            pa.field("total_records", pa.int32(), nullable=False),
+            pa.field("completeness_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("valid_dian_dv_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("leading_zeros_preserved_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("exact_decimal_pct", pa.decimal128(6, 2), nullable=False),
+            pa.field("sentinel_or_null_count", pa.int32(), nullable=False),
+            pa.field("quarantine_count", pa.int32(), nullable=False),
+            pa.field("overall_quality_score", pa.decimal128(6, 2), nullable=False),
+            pa.field("dataset_version", pa.string(), nullable=False),
+            pa.field("cutoff_date", pa.date32(), nullable=False),
+        ]
+    ),
 }
 
 

@@ -97,7 +97,34 @@ export function entityTypeLabel(entityType: string): string {
       return "Consorcio / UT";
     case "SUPPLIER":
       return "Contratista";
+    case "MUNICIPALITY":
+      return "Municipio DIVIPOLA";
+    case "UNSPSC_SECTOR":
+      return "Sector UNSPSC";
+    case "PACO_SANCTION":
+      return "Sanción PACO/SIRI";
     default:
       return entityType;
   }
 }
+
+export function hhiTierLabel(tier: string): string {
+  switch (tier.toUpperCase()) {
+    case "HIGH_CONCENTRATION":
+      return "Alta Concentración";
+    case "MODERATE_CONCENTRATION":
+      return "Concentración Moderada";
+    case "COMPETITIVE":
+      return "Mercado Competitivo";
+    default:
+      return tier;
+  }
+}
+
+/** Exact numeric parser for non-monetary score/percentage display bars [0..100] */
+export function scoreToPercent(value: DecimalString | undefined | null): number {
+  const centi = decimalToCentavos(value);
+  const clamped = centi < 0n ? 0n : centi > 10000n ? 10000n : centi;
+  return Number(clamped) / 100;
+}
+
